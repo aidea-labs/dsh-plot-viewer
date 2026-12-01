@@ -1,0 +1,107 @@
+// Copyright (C) 2026 - Present Song Tan, Inc. All Rights Reserved
+// 
+// @Author : Song Tan
+// @Email  : sepinetam@gmail.com
+// 
+// @Project: dsh-plot-viewer
+// @File   : client/index.ts
+
+// 吐槽下，DSH 的这个 rc 有点烦，API 一点都不稳定
+import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+
+import { PlotViewer } from './PlotViewer.js'
+import { createPlotStore } from './store.js'
+import type { Plot } from './store.js'
+
+export const name = 'plot-viewer-client'
+export const description = 'View generated plots from Python, R and Stata.'
+
+export const inject = [
+  'slots',
+  'sidebarRightTabs',
+  'sidebarRight'
+]
+
+export function apply(ctx: Context) {
+  const store = createPlotStore()
+
+  // 注册右侧的 Sidebar
+  ctx.effect(() =>
+    ctx.sidebarRightTabs.register({
+      id: 'dsh-plot-viewer',
+      kind: 'plots',
+      title: () => 'Plots',
+      guide: [
+        {
+          id: 'plots',
+          order: 100,
+          title: () => 'Plots',
+          description: () => description
+        }
+      ]
+    })
+  )
+
+  ctx.effect(() =>
+    ctx.slots.inject('sidebar.right.pane.tab', () =>
+      ctx.slots.register({
+        name: 'sidebar.right.pane.tab',
+        key: 'dsh-plot-viewer',
+        inject: () => ({ store })
+      }, PlotViewer)
+    )
+  )
+
+  ctx.effect(() => {
+    const controller = new AbortController()
+
+    async function loadPlots() {
+      // TODO: 话说，这个 API 的路由地址我是不是可以直接写一个协议，
+      // 还有那个 Plot 对象，突然意识到两边都有
+      const response = await fetch('/api/plot-viewer/plots', {
+        signal: controller.signal
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`)
+      }
+
+      const plots: Plot[] = await response.json()
+
+      for (const plot of plots) {
+        store.add(plot, false)
+      }
+    }
+
+    const events = new EventSource('/api/plot-viewer/events')
+
+    events.onopen = () => {
+      void loadPlots().catch(error => {
+        if (!controller.signal.aborted) {
+          console.error('[plot-viewer]', error)
+        }
+      })
+    }
+
+    events.addEventListener('plot', event => {
+      const plot: Plot = JSON.parse(event.data)
+
+      store.add(plot)
+
+      if (ctx.sidebarRight.mounted.getSnapshot()) {
+        try {
+          ctx.sidebarRight.openTab('plots')
+        } catch (error) {
+          console.error('[plot-viewer] Cannot open panel', error)
+        }
+      }
+    })
+
+    return () => {
+      controller.abort()
+      events.close()
+    }
+  })
+}
