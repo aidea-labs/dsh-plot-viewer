@@ -26,6 +26,12 @@ export function watchPlots(
       if (!filename.endsWith('.png')) continue
       if (seen.has(filename)) continue
 
+      // TODO: 发现个问题，后面有时间了搞一下
+      // 就是每次启动的时候控制台都会嗖嗖嗖地把之前这个目录里的文件都走一遍。
+      // 我感觉是不是可以直接和 python 通信，那边生图了这边直接能收到消息
+      // 但这样重启 dsh 的时候是不是会让上次跑的就没了，这个状态没办法保证
+      // 诶，那我如果关机重启电脑，是不是这个 tmp 的图也没了就
+      // 蒜鸟，后面请伟大的 GPT 大人帮我解决这个问题吧。。。
       seen.add(filename)
       console.log(
         '[plot-viewer.watchPlots] find plot:',

@@ -20,7 +20,8 @@ const helperPath = fileURLToPath(
 )
 
 // 图片输出路径，用 tmpDir，因为不是完全访问的话这个沙箱不让碰 ~/.dsh 目录
-const plotDir = resolve(tmpdir(), 'dsh-plots')
+// TODO: 后面试试电脑重启的话那些图还有没有了，好像这是我第一次用 tmpdir 来着
+export const plotDir = resolve(tmpdir(), 'dsh-plots')
 
 function injectEnv(spec: ShellExecSpec): ShellExecSpec {
   // 给这个注入 bridge 需要的 env，一个，感觉不是很优雅，后续看看有没有别的方案
