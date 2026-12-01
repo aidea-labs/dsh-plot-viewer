@@ -1,0 +1,62 @@
+// Copyright (C) 2026 - Present Song Tan, Inc. All Rights Reserved
+// 
+// @Author : Song Tan
+// @Email  : sepinetam@gmail.com
+// @File   : plot_bridge/backend.py
+
+import type { Context } from '@deepseek-ai/cordis'
+import type { ShellExecSpec } from '@deepseek-ai/dsh-shell'
+
+import { resolve, delimiter } from 'node:path'
+import { tmpdir } from 'node:os'
+import { mkdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+// 这里设计的是 python 的入口，
+const helperPath = fileURLToPath(
+  // 完蛋，忘记 pull 主分支了，在飞机上没网（隔壁在吃哈尔滨红肠和啤酒，好香啊）
+  // 一会下去再 check 这个路径对不对吧 QwQ
+  new URL('../../python/', import.meta.url)
+)
+
+// 图片输出路径，用 tmpDir，因为不是完全访问的话这个沙箱不让碰 ~/.dsh 目录
+const plotDir = resolve(tmpdir(), 'dsh-plots')
+
+function injectEnv(spec: ShellExecSpec): ShellExecSpec {
+  // 给这个注入 bridge 需要的 env，一个，感觉不是很优雅，后续看看有没有别的方案
+  return {
+    ...spec,
+    env: {
+      ...spec.env,
+
+      PYTHONPATH: [
+        helperPath,
+        spec.env?.PYTHONPATH ?? process.env.PYTHONPATH
+      ].filter(Boolean).join(delimiter),
+
+      MPLBACKEND: 'module://plot_bridge.backend',
+      DSH_PLOT_DIR: plotDir
+    }
+  }
+}
+
+export function setupRuntime(ctx: Context) {
+  mkdirSync(plotDir, { recursive: true })
+
+  const shell = ctx.shell
+  const originalExecute = shell.execute
+
+  ctx.effect(() => {
+    const patchedExecute: typeof shell.execute = (spec) => {
+      return originalExecute.call(shell, injectEnv(spec))
+    }
+
+    shell.execute = patchedExecute
+
+    return () => {
+      if (shell.execute === patchedExecute) {
+        shell.execute = originalExecute
+      }
+    }
+  })
+}
