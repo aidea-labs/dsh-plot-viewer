@@ -11,6 +11,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 
+import { PLOTS_PATH, PLOT_EVENTS_PATH, PLOT_EVENT } from '../shared/protocol.js'
 import { PlotViewer } from './PlotViewer.js'
 import plotViewerStyles from './PlotViewer.css'
 import { createPlotStore } from './store.js'
@@ -66,9 +67,8 @@ export function apply(ctx: Context) {
     const controller = new AbortController()
 
     async function loadPlots() {
-      // TODO: 话说，这个 API 的路由地址我是不是可以直接写一个协议，
-      // 还有那个 Plot 对象，突然意识到两边都有
-      const response = await fetch('/api/plot-viewer/plots', {
+      // TODO: Share the Plot type between the host and client.
+      const response = await fetch(PLOTS_PATH, {
         signal: controller.signal
       })
 
@@ -83,7 +83,7 @@ export function apply(ctx: Context) {
       }
     }
 
-    const events = new EventSource('/api/plot-viewer/events')
+    const events = new EventSource(PLOT_EVENTS_PATH)
 
     events.onopen = () => {
       void loadPlots().catch(error => {
@@ -93,7 +93,7 @@ export function apply(ctx: Context) {
       })
     }
 
-    events.addEventListener('plot', event => {
+    events.addEventListener(PLOT_EVENT, event => {
       const plot: Plot = JSON.parse(event.data)
 
       store.add(plot)
