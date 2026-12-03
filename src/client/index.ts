@@ -12,11 +12,12 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 
 import { PlotViewer } from './PlotViewer.js'
+import plotViewerStyles from './PlotViewer.css'
 import { createPlotStore } from './store.js'
 import type { Plot } from './store.js'
 
 export const name = 'plot-viewer-client'
-export const description = 'View generated plots from Python, R and Stata.'
+export const description = 'View generated Matplotlib plots.'
 
 export const inject = [
   'slots',
@@ -26,6 +27,13 @@ export const inject = [
 
 export function apply(ctx: Context) {
   const store = createPlotStore()
+
+  ctx.effect(() => {
+    const stylesheet = document.createElement('style')
+    stylesheet.textContent = plotViewerStyles
+    document.head.append(stylesheet)
+    return () => stylesheet.remove()
+  })
 
   // 注册右侧的 Sidebar
   ctx.effect(() =>

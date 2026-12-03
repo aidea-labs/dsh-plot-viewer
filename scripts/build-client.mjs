@@ -19,6 +19,7 @@ await build({
   format: 'cjs',
   target: 'es2022',
   jsx: 'automatic',
+  loader: { '.css': 'text' },
 
   external: [
     'react',
