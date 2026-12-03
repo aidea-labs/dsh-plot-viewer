@@ -19,7 +19,7 @@ export const author = [  // 悄咪咪：话说为啥 ts 没有 dict（也可能�
   'Song Tan',
 ]
 
-export const inject = ['shell', 'webServer']
+export const inject = ['shell', 'webServer', 'connection']
 
 export function apply(ctx: Context) {
   setupRuntime(ctx)  // inject
