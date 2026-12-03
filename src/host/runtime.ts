@@ -23,6 +23,10 @@ const helperPath = fileURLToPath(
 // TODO: 后面试试电脑重启的话那些图还有没有了，好像这是我第一次用 tmpdir 来着
 export const plotDir = resolve(tmpdir(), 'dsh-plots')
 
+// 先把 matplotlib 的这个缓存放到 tmp 的目录里
+// TODO: 后续应该可以考虑通过沙箱的路径配置来放宽限制（吧），抽空看看怎么搞
+const mplConfigDir = resolve(tmpdir(), 'dsh-matplotlib')
+
 function injectEnv(spec: ShellExecSpec): ShellExecSpec {
   // 给这个注入 bridge 需要的 env，一个，感觉不是很优雅，后续看看有没有别的方案
   return {
@@ -36,6 +40,7 @@ function injectEnv(spec: ShellExecSpec): ShellExecSpec {
       ].filter(Boolean).join(delimiter),
 
       MPLBACKEND: 'module://plot_bridge.backend',
+      MPLCONFIGDIR: mplConfigDir,
       DSH_PLOT_DIR: plotDir
     }
   }
@@ -43,6 +48,7 @@ function injectEnv(spec: ShellExecSpec): ShellExecSpec {
 
 export function setupRuntime(ctx: Context) {
   mkdirSync(plotDir, { recursive: true })
+  mkdirSync(mplConfigDir, { recursive: true })
 
   const shell = ctx.shell
   const originalExecute = shell.execute
