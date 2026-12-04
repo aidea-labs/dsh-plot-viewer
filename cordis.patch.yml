@@ -1,3 +1,4 @@
 - insert:
     - id: plot-viewer
       name: dsh-plot-viewer
+      config: {}
