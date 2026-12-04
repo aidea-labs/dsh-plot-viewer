@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.1.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.0.0...v1.1.0) (2026-12-04)
+
+
+### Features
+
+* add figure metadata support ([#10](https://github.com/aidea-labs/dsh-plot-viewer/issues/10)) ([c932deb](https://github.com/aidea-labs/dsh-plot-viewer/commit/c932debdad9f42a80bc9c8b8efcfa9b1dd8f6ecb))
+* register dsh-plot-viewer as an installable bundle ([ec260de](https://github.com/aidea-labs/dsh-plot-viewer/commit/ec260de513850cde877a093c05d14aec0c598f93))
+* **ui:** add plot thumbnails and zoom controls ([3232112](https://github.com/aidea-labs/dsh-plot-viewer/commit/32321121ceae43e6913f654cb543db587754aea5))
+* **viewer:** follow DSH language settings ([9d6acaf](https://github.com/aidea-labs/dsh-plot-viewer/commit/9d6acaf69a3ee64d555ab5edd58a00c6291e57d6))
+
+
+### Bug Fixes
+
+* **host:** set MPLCONFIGDIR to a sandbox-writable temp dir ([9fa0f3a](https://github.com/aidea-labs/dsh-plot-viewer/commit/9fa0f3a203183825fa8dcb4691832cbedd9aae47))
+* restore plot display in DSH Desktop ([843cf3b](https://github.com/aidea-labs/dsh-plot-viewer/commit/843cf3b4621c4b8dbc8a8b67919cf04269d3bea7))
+
 ## 1.0.0 (2026-12-02)
 
 
