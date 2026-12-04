@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.1.0...v1.1.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **dsh:** update package metadata and bundle patch ([ce75cb2](https://github.com/aidea-labs/dsh-plot-viewer/commit/ce75cb2f320512c4314bf50d4d7cadc53d4e408c))
+
 ## [1.1.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.0.0...v1.1.0) (2026-12-04)
 
 
