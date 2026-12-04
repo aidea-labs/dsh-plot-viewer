@@ -3,6 +3,9 @@
   "version": "1.1.1",
   "description": "A matplotlib viewer plugin for DeepSeek Harness.",
   "main": "dist/index.js",
+  "bin": {
+    "dsh-plot-viewer": "dist/cli.js"
+  },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "tsc && node scripts/build-client.mjs",
@@ -70,6 +73,7 @@
     }
   },
   "dependencies": {
+    "commander": "^14.0.3",
     "exifreader": "^4.57.0"
   }
 }
