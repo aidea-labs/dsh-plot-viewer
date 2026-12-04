@@ -7,17 +7,16 @@
 // @File   : index.ts
 
 import type { Context } from '@deepseek-ai/cordis'
+import packageInfo from '../package.json' with { type: 'json' }
 
 import { setupRuntime, plotDir } from './host/runtime.js'
 import { watchPlots } from './host/watcher.js'
 import { PlotService } from './host/service.js'
 import { setupServer } from './host/server.js'
 
-export const name = 'plot-viewer'
-export const version = "1.0.0"
-export const author = [  // 悄咪咪：话说为啥 ts 没有 dict（也可能是我不知道）
-  'Song Tan',
-]
+export const name = packageInfo.name
+export const version = packageInfo.version
+export const author = packageInfo.author
 
 export const inject = ['shell', 'webServer', 'connection']
 

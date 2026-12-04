@@ -14,7 +14,7 @@
     "url": "git+https://github.com/aidea-labs/dsh-plot-viewer.git"
   },
   "keywords": [],
-  "author": "",
+  "author": "Song Tan <sepinetam@gmail.com>",
   "license": "MIT",
   "type": "module",
   "files": [
