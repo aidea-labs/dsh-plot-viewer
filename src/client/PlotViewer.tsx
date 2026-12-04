@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ButtonHTMLAttributes, KeyboardEvent } from 'react'
 import { Download, ImageOff, Maximize, Minus, Plus } from 'lucide-react'
-import type { Plot, PlotStore } from './store.js'
+import type { Plot } from '../shared/plot.js'
+import type { PlotStore } from './store.js'
 
 // 图的四周保留 16px
 const canvasPadding = 16
@@ -165,6 +166,8 @@ function PlotHistory({ plots, selectedId, select }: { plots: Plot[]; selectedId:
         {plots.map((plot, index) => {
           const selected = plot.id === selectedId
           const number = index + 1
+          const title = plot.metadata?.title
+          const titleSuffix = title ? `: ${title}` : ''
           return (
             <li key={plot.id}>
               <button
@@ -172,8 +175,8 @@ function PlotHistory({ plots, selectedId, select }: { plots: Plot[]; selectedId:
                 type="button"
                 className="plot-viewer__thumbnail"
                 aria-current={selected ? 'true' : undefined}
-                aria-label={`Show plot ${number}`}
-                title={`Plot ${number}`}
+                aria-label={`Show plot ${number}${titleSuffix}`}
+                title={`Plot ${number}${titleSuffix}`}
                 onClick={() => select(plot.id)}
                 onKeyDown={event => handleKeyDown(event, index)}
               >

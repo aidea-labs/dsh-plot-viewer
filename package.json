@@ -66,5 +66,8 @@
       ],
       "platform": "web"
     }
+  },
+  "dependencies": {
+    "exifreader": "^4.57.0"
   }
 }
