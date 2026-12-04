@@ -23,6 +23,7 @@
   "files": [
     "dist",
     "python",
+    "r",
     "cordis.patch.yml"
   ],
   "bugs": {

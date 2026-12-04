@@ -18,6 +18,7 @@ const helperPath = fileURLToPath(
   // 一会下去再 check 这个路径对不对吧 QwQ
   new URL('../../python/', import.meta.url)
 )
+const rProfilePath = fileURLToPath(new URL('../../r/profile.R', import.meta.url))
 
 // 图片输出路径，用 tmpDir，因为不是完全访问的话这个沙箱不让碰 ~/.dsh 目录
 // TODO: 后面试试电脑重启的话那些图还有没有了，好像这是我第一次用 tmpdir 来着
@@ -41,6 +42,8 @@ function injectEnv(spec: ShellExecSpec): ShellExecSpec {
 
       MPLBACKEND: 'module://plot_bridge.backend',
       MPLCONFIGDIR: mplConfigDir,
+      R_PROFILE_USER: rProfilePath,
+      DSH_ORIGINAL_R_PROFILE_USER: spec.env?.R_PROFILE_USER ?? process.env.R_PROFILE_USER ?? '',
       DSH_PLOT_DIR: plotDir
     }
   }
