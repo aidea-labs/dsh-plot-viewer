@@ -8,17 +8,25 @@
 
 // 吐槽下，DSH 的这个 rc 有点烦，API 一点都不稳定
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 
+import type { Plot } from '../shared/plot.js'
+import { PLOTS_PATH, PLOT_EVENTS_PATH, PLOT_EVENT } from '../shared/protocol.js'
 import { PlotViewer } from './PlotViewer.js'
+import plotViewerStyles from './PlotViewer.css'
+import { plotViewerMessages, plotViewerNamespace } from './i18n.js'
+import type { PlotViewerTranslate } from './i18n.js'
 import { createPlotStore } from './store.js'
-import type { Plot } from './store.js'
+
+const plotViewerId = 'dsh-plot-viewer'
 
 export const name = 'plot-viewer-client'
-export const description = 'View generated plots from Python, R and Stata.'
+export const description = plotViewerMessages.en.guideDescription
 
 export const inject = [
+  'locale',
   'slots',
   'sidebarRightTabs',
   'sidebarRight'
@@ -26,19 +34,29 @@ export const inject = [
 
 export function apply(ctx: Context) {
   const store = createPlotStore()
+  const t = ctx.locale.bind(plotViewerNamespace)
+
+  ctx.effect(() => ctx.locale.register(plotViewerNamespace, plotViewerMessages))
+
+  ctx.effect(() => {
+    const stylesheet = document.createElement('style')
+    stylesheet.textContent = plotViewerStyles
+    document.head.append(stylesheet)
+    return () => stylesheet.remove()
+  })
 
   // 注册右侧的 Sidebar
   ctx.effect(() =>
     ctx.sidebarRightTabs.register({
-      id: 'dsh-plot-viewer',
+      id: plotViewerId,
       kind: 'plots',
-      title: () => 'Plots',
+      title: () => t('tabTitle'),
       guide: [
         {
           id: 'plots',
           order: 100,
-          title: () => 'Plots',
-          description: () => description
+          title: () => t('tabTitle'),
+          description: () => t('guideDescription')
         }
       ]
     })
@@ -48,9 +66,20 @@ export function apply(ctx: Context) {
     ctx.slots.inject('sidebar.right.pane.tab', () =>
       ctx.slots.register({
         name: 'sidebar.right.pane.tab',
-        key: 'dsh-plot-viewer',
+        key: plotViewerId,
+        locale: plotViewerNamespace,
         inject: () => ({ store })
       }, PlotViewer)
+    )
+  )
+
+  ctx.effect(() =>
+    ctx.slots.inject('sidebar.right.pane.tab.title', () =>
+      ctx.slots.register({
+        name: 'sidebar.right.pane.tab.title',
+        key: plotViewerId,
+        locale: plotViewerNamespace
+      }, ({ t }: { t: PlotViewerTranslate }) => t('tabTitle'))
     )
   )
 
@@ -58,9 +87,7 @@ export function apply(ctx: Context) {
     const controller = new AbortController()
 
     async function loadPlots() {
-      // TODO: 话说，这个 API 的路由地址我是不是可以直接写一个协议，
-      // 还有那个 Plot 对象，突然意识到两边都有
-      const response = await fetch('/api/plot-viewer/plots', {
+      const response = await fetch(PLOTS_PATH, {
         signal: controller.signal
       })
 
@@ -75,7 +102,7 @@ export function apply(ctx: Context) {
       }
     }
 
-    const events = new EventSource('/api/plot-viewer/events')
+    const events = new EventSource(PLOT_EVENTS_PATH)
 
     events.onopen = () => {
       void loadPlots().catch(error => {
@@ -85,7 +112,7 @@ export function apply(ctx: Context) {
       })
     }
 
-    events.addEventListener('plot', event => {
+    events.addEventListener(PLOT_EVENT, event => {
       const plot: Plot = JSON.parse(event.data)
 
       store.add(plot)

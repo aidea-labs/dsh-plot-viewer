@@ -1,13 +1,8 @@
 import { watch, mkdirSync } from 'node:fs'
-import { readdir, readFile } from 'node:fs/promises'
+import { readdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
-
-export interface Plot {
-  id: string
-  path: string
-  data: string
-  createdAt: number
-}
+import type { Plot } from '../shared/plot.js'
+import { readPlot } from './image.js'
 
 // Wolf! Watch!
 export function watchPlots(
@@ -39,15 +34,7 @@ export function watchPlots(
       )
 
       try {
-        const path = resolve(plotDir, filename)
-        const buffer = await readFile(path)
-
-        onPlot({
-          id: filename.replace(/\.png$/, ''),
-          path,
-          data: buffer.toString('base64'),
-          createdAt: Date.now()
-        })
+        onPlot(await readPlot(resolve(plotDir, filename)))
       } catch {
         seen.delete(filename)
       }

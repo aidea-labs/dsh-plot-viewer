@@ -1,4 +1,4 @@
-import type { Plot } from './watcher.js'
+import type { Plot } from '../shared/plot.js'
 
 // 给 Server 服务然后给前端 UI 通信的（算是 Protocol？），
 // 虽然 UI 那边还没写（），UI 这种东西回头找个 framework 写

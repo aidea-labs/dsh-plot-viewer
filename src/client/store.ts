@@ -6,12 +6,7 @@
 // @Project: dsh-plot-viewer
 // @File   : client/store.ts
 
-export interface Plot {
-  id: string
-  path: string
-  data: string
-  createdAt: number
-}
+import type { Plot } from '../shared/plot.js'
 
 export function createPlotStore() {
   let plots: Plot[] = []

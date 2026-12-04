@@ -30,6 +30,7 @@
     "@deepseek-ai/cordis": "^4.1.0",
     "@deepseek-ai/dsh-api-gateway": "^0.2.2-rc.5",
     "@deepseek-ai/dsh-client-connection": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-locale": "0.2.2-rc.5",
     "@deepseek-ai/dsh-client-ui-renderer": "^0.2.2-rc.5",
     "@deepseek-ai/dsh-client-ui-sidebar-right": "^0.2.2-rc.5",
     "@deepseek-ai/dsh-client-ui-slots": "^0.2.2-rc.5",
@@ -39,6 +40,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^18.3.32",
     "esbuild": "^0.28.2",
+    "lucide-react": "0.468.0",
     "react": "^18.3.1",
     "typescript": "^7.0.2"
   },
@@ -60,10 +62,14 @@
     },
     "client": {
       "inject": [
+        "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-sidebar-right"
       ],
       "platform": "web"
     }
+  },
+  "dependencies": {
+    "exifreader": "^4.57.0"
   }
 }

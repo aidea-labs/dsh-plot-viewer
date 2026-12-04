@@ -2,6 +2,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 
+import { PLOTS_PATH, PLOT_EVENTS_PATH, PLOT_EVENT } from '../shared/protocol.js'
 import type { PlotService } from './service.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
@@ -36,7 +37,7 @@ export function setupServer(ctx: Context, plots: PlotService) {
   ctx.effect(() =>
     ctx.webServer.register({
       kind: 'exact',
-      path: '/api/plot-viewer/plots',
+      path: PLOTS_PATH,
 
       handler(req, res) {
         if (!authorize(req, res)) return
@@ -54,7 +55,7 @@ export function setupServer(ctx: Context, plots: PlotService) {
   ctx.effect(() =>
     ctx.webServer.register({
       kind: 'exact',
-      path: '/api/plot-viewer/events',
+      path: PLOT_EVENTS_PATH,
 
       handler(req, res) {
         if (!authorize(req, res)) return
@@ -80,7 +81,7 @@ export function setupServer(ctx: Context, plots: PlotService) {
   ctx.effect(() => {
     const unsubscribe = plots.subscribe(plot => {
       const message =
-        `event: plot\ndata: ${JSON.stringify(plot)}\n\n`
+        `event: ${PLOT_EVENT}\ndata: ${JSON.stringify(plot)}\n\n`
 
       for (const client of clients) {
         client.write(message)
