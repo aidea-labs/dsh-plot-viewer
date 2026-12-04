@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ButtonHTMLAttributes, KeyboardEvent } from 'react'
 import { Download, ImageOff, Maximize, Minus, Plus } from 'lucide-react'
 import type { Plot } from '../shared/plot.js'
+import type { PlotViewerTranslate } from './i18n.js'
 import type { PlotStore } from './store.js'
 
 // 图的四周保留 16px
@@ -22,13 +23,14 @@ function ToolButton({ label, children, ...props }: ToolButtonProps) {
   )
 }
 
-function PlotImage({ plot, number }: { plot: Plot; number: number }) {
+function PlotImage({ plot, number, t }: { plot: Plot; number: number; t: PlotViewerTranslate }) {
   const viewport = useRef<HTMLDivElement>(null)
   const [viewportSize, setViewportSize] = useState<ImageSize | null>(null)
   const [imageSize, setImageSize] = useState<ImageSize | null>(null)
   const [zoom, setZoom] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
   const imageUrl = plotUrl(plot)
+  const downloadLabel = t('downloadPng')
   const fitScale = imageSize && viewportSize
     ? Math.min(1, viewportSize.width / imageSize.width, viewportSize.height / imageSize.height)
     : null
@@ -63,26 +65,26 @@ function PlotImage({ plot, number }: { plot: Plot; number: number }) {
 
   return (
     <div className="plot-viewer__main">
-      <div className="plot-viewer__toolbar" role="group" aria-label="Image controls">
-        <div className="plot-viewer__tools" role="group" aria-label="Zoom">
-          <ToolButton label="Zoom out" disabled={scale === null || scale <= 0.01} onClick={() => changeZoom(1 / 1.25)}>
+      <div className="plot-viewer__toolbar" role="group" aria-label={t('imageControls')}>
+        <div className="plot-viewer__tools" role="group" aria-label={t('zoom')}>
+          <ToolButton label={t('zoomOut')} disabled={scale === null || scale <= 0.01} onClick={() => changeZoom(1 / 1.25)}>
             <Minus size={16} aria-hidden="true" />
           </ToolButton>
-          <output className="plot-viewer__scale" aria-label="Zoom level">
+          <output className="plot-viewer__scale" aria-label={t('zoomLevel')}>
             {scale === null ? '—' : `${Math.max(1, Math.round(scale * 100))}%`}
           </output>
-          <ToolButton label="Zoom in" disabled={scale === null || scale >= 4} onClick={() => changeZoom(1.25)}>
+          <ToolButton label={t('zoomIn')} disabled={scale === null || scale >= 4} onClick={() => changeZoom(1.25)}>
             <Plus size={16} aria-hidden="true" />
           </ToolButton>
-          <ToolButton label="Fit to window" disabled={!imageSize} aria-pressed={zoom === null} onClick={() => setZoom(null)}>
+          <ToolButton label={t('fitToWindow')} disabled={!imageSize} aria-pressed={zoom === null} onClick={() => setZoom(null)}>
             <Maximize size={15} aria-hidden="true" />
           </ToolButton>
-          <ToolButton label="Actual size" disabled={!imageSize} aria-pressed={zoom === 1} onClick={() => setZoom(1)}>
+          <ToolButton label={t('actualSize')} disabled={!imageSize} aria-pressed={zoom === 1} onClick={() => setZoom(1)}>
             1:1
           </ToolButton>
         </div>
         <div className="plot-viewer__download">
-          <a className="plot-viewer__tool" title="Download PNG" aria-label="Download PNG" href={imageUrl} download={`${plot.id}.png`}>
+          <a className="plot-viewer__tool" title={downloadLabel} aria-label={downloadLabel} href={imageUrl} download={`${plot.id}.png`}>
             <Download size={16} aria-hidden="true" />
           </a>
         </div>
@@ -92,15 +94,15 @@ function PlotImage({ plot, number }: { plot: Plot; number: number }) {
         </span>
       </div>
 
-      <div ref={viewport} className="plot-viewer__viewport" tabIndex={0} role="region" aria-label={`Plot ${number} preview`}>
+      <div ref={viewport} className="plot-viewer__viewport" tabIndex={0} role="region" aria-label={t('preview', { number })}>
         {failed ? (
-          <p className="plot-viewer__empty" role="status">Preview unavailable</p>
+          <p className="plot-viewer__empty" role="status">{t('previewUnavailable')}</p>
         ) : (
           <div className="plot-viewer__image-area">
             <img
               className="plot-viewer__image"
               src={imageUrl}
-              alt={`Plot ${number}`}
+              alt={t('plot', { number })}
               style={{ width: imageWidth }}
               onLoad={({ currentTarget: image }) => setImageSize({ width: image.naturalWidth, height: image.naturalHeight })}
               onError={() => setFailed(true)}
@@ -134,7 +136,12 @@ function PlotThumbnail({ plot }: { plot: Plot }) {
   )
 }
 
-function PlotHistory({ plots, selectedId, select }: { plots: Plot[]; selectedId: string; select: PlotStore['select'] }) {
+function PlotHistory({ plots, selectedId, select, t }: {
+  plots: Plot[]
+  selectedId: string
+  select: PlotStore['select']
+  t: PlotViewerTranslate
+}) {
   const rail = useRef<HTMLElement>(null)
   const selectedThumbnail = useRef<HTMLButtonElement>(null)
 
@@ -161,13 +168,14 @@ function PlotHistory({ plots, selectedId, select }: { plots: Plot[]; selectedId:
   }
 
   return (
-    <aside ref={rail} className="plot-viewer__rail" aria-label="Plot thumbnails">
+    <aside ref={rail} className="plot-viewer__rail" aria-label={t('thumbnails')}>
       <ul className="plot-viewer__thumbnails">
         {plots.map((plot, index) => {
           const selected = plot.id === selectedId
           const number = index + 1
           const title = plot.metadata?.title
-          const titleSuffix = title ? `: ${title}` : ''
+          const tooltip = title ? t('plotWithTitle', { number, title }) : t('plot', { number })
+          const label = title ? t('showPlotWithTitle', { number, title }) : t('showPlot', { number })
           return (
             <li key={plot.id}>
               <button
@@ -175,8 +183,8 @@ function PlotHistory({ plots, selectedId, select }: { plots: Plot[]; selectedId:
                 type="button"
                 className="plot-viewer__thumbnail"
                 aria-current={selected ? 'true' : undefined}
-                aria-label={`Show plot ${number}${titleSuffix}`}
-                title={`Plot ${number}${titleSuffix}`}
+                aria-label={label}
+                title={tooltip}
                 onClick={() => select(plot.id)}
                 onKeyDown={event => handleKeyDown(event, index)}
               >
@@ -191,7 +199,7 @@ function PlotHistory({ plots, selectedId, select }: { plots: Plot[]; selectedId:
   )
 }
 
-export function PlotViewer({ store }: { store: PlotStore }) {
+export function PlotViewer({ store, t }: { store: PlotStore; t: PlotViewerTranslate }) {
   const plots = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const selectedId = useSyncExternalStore(store.subscribe, store.getSelectedId)
   const selectedIndex = plots.findIndex(plot => plot.id === selectedId)
@@ -199,14 +207,14 @@ export function PlotViewer({ store }: { store: PlotStore }) {
   const plot = plots[index]
 
   return (
-    <section className="plot-viewer" aria-label="Plot viewer">
+    <section className="plot-viewer" aria-label={t('viewer')}>
       {plot ? (
         <>
-          <PlotImage key={plot.id} plot={plot} number={index + 1} />
-          {plots.length > 1 && <PlotHistory plots={plots} selectedId={plot.id} select={store.select} />}
+          <PlotImage key={plot.id} plot={plot} number={index + 1} t={t} />
+          {plots.length > 1 && <PlotHistory plots={plots} selectedId={plot.id} select={store.select} t={t} />}
         </>
       ) : (
-        <p className="plot-viewer__empty" role="status">No plots available.</p>
+        <p className="plot-viewer__empty" role="status">{t('noPlots')}</p>
       )}
     </section>
   )
