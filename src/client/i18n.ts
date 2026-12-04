@@ -1,0 +1,56 @@
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+
+export const plotViewerNamespace = 'plotViewer'
+
+const en = {
+  tabTitle: 'Plots',
+  guideDescription: 'View generated Matplotlib plots.',
+  viewer: 'Plot viewer',
+  imageControls: 'Image controls',
+  zoom: 'Zoom',
+  zoomLevel: 'Zoom level',
+  zoomOut: 'Zoom out',
+  zoomIn: 'Zoom in',
+  fitToWindow: 'Fit to window',
+  actualSize: 'Actual size',
+  downloadPng: 'Download PNG',
+  preview: 'Plot {number} preview',
+  previewUnavailable: 'Preview unavailable',
+  thumbnails: 'Plot thumbnails',
+  plot: 'Plot {number}',
+  plotWithTitle: 'Plot {number}: {title}',
+  showPlot: 'Show plot {number}',
+  showPlotWithTitle: 'Show plot {number}: {title}',
+  noPlots: 'No plots available.'
+}
+
+const zh: typeof en = {
+  tabTitle: '绘图',
+  guideDescription: '查看生成的 Matplotlib 图表。',
+  viewer: '图表查看器',
+  imageControls: '图片控制',
+  zoom: '缩放',
+  zoomLevel: '缩放比例',
+  zoomOut: '缩小',
+  zoomIn: '放大',
+  fitToWindow: '缩放以适合窗口',
+  actualSize: '实际尺寸',
+  downloadPng: '下载 PNG',
+  preview: '图 {number} 的预览',
+  previewUnavailable: '无法预览',
+  thumbnails: '图表缩略图',
+  plot: '图 {number}',
+  plotWithTitle: '图 {number}：{title}',
+  showPlot: '查看图 {number}',
+  showPlotWithTitle: '查看图 {number}：{title}',
+  noPlots: '暂无图表。'
+}
+
+declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface LocaleNamespaceMap {
+    [plotViewerNamespace]: keyof typeof en
+  }
+}
+
+export const plotViewerMessages = { en, zh }
+export type PlotViewerTranslate = TranslateNS<typeof plotViewerNamespace>
