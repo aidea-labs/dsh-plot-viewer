@@ -19,6 +19,8 @@ const helperPath = fileURLToPath(
   new URL('../../python/', import.meta.url)
 )
 const rProfilePath = fileURLToPath(new URL('../../r/profile.R', import.meta.url))
+const stataAdoPath = fileURLToPath(new URL('../../stata/', import.meta.url))
+const defaultStataAdoPath = 'UPDATES;BASE;SITE;.;PERSONAL;PLUS;OLDPLACE'
 const matlabLauncherDir = fileURLToPath(new URL('../../matlab/bin/', import.meta.url))
 const matlabLauncher = resolve(matlabLauncherDir, 'matlab')
 
@@ -60,6 +62,7 @@ function findMatlab(shellPath: string | undefined, workdir: string): string | un
 
 function injectEnv(spec: ShellExecSpec): ShellExecSpec {
   // 给这个注入 bridge 需要的 env，一个，感觉不是很优雅，后续看看有没有别的方案
+  const stataSearchPath = spec.env?.S_ADO ?? process.env.S_ADO
   const shellPath = spec.env?.PATH ?? process.env.PATH
   const matlab = process.platform === 'darwin' || process.platform === 'linux'
     ? findMatlab(shellPath, spec.workdir)
@@ -78,6 +81,10 @@ function injectEnv(spec: ShellExecSpec): ShellExecSpec {
       MPLCONFIGDIR: mplConfigDir,
       R_PROFILE_USER: rProfilePath,
       DSH_ORIGINAL_R_PROFILE_USER: spec.env?.R_PROFILE_USER ?? process.env.R_PROFILE_USER ?? '',
+      ...(process.platform !== 'win32' && {
+        S_ADO: `"${stataAdoPath}";${stataSearchPath || defaultStataAdoPath}`,
+        DSH_STATA_UTC_OFFSET: String(new Date().getTimezoneOffset())
+      }),
       ...(matlab && {
         PATH: [matlabLauncherDir, shellPath].filter(value => value !== undefined).join(delimiter),
         DSH_MATLAB_EXECUTABLE: matlab
