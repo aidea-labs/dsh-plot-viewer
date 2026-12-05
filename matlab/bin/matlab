@@ -1,0 +1,32 @@
+#!/bin/bash
+
+if [[ -z ${DSH_MATLAB_EXECUTABLE:-} ]]; then
+    printf '%s\n' 'DSH Plot Viewer: MATLAB executable is unavailable.' >&2
+    exit 127
+fi
+
+args=("$@")
+if [[ -n ${DSH_PLOT_DIR:-} ]]; then
+    for ((i = 0; i < ${#args[@]}; i++)); do
+        case ${args[i]} in
+            -c|-display|-jdb|-logfile|-r|-sd)
+                ((i += 1))
+                ;;
+            -batch)
+                statement_index=$((i + 1))
+                if [[ ! ${args[statement_index]:-} =~ [^[:space:]] ]]; then
+                    break
+                fi
+
+                helper_dir=$(cd -- "$(dirname -- "$0")/.." && pwd) || break
+                export MATLABPATH="${MATLABPATH:+$MATLABPATH:}$helper_dir"
+
+                # Keep the original statement and start the capture on a fresh line.
+                args[statement_index]+=$'\ntry\n    feval(\'dshPlotViewer.publishOpenFigures\');\ncatch\nend'
+                break
+                ;;
+        esac
+    done
+fi
+
+exec "$DSH_MATLAB_EXECUTABLE" "${args[@]}"

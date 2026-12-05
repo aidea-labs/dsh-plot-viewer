@@ -24,6 +24,7 @@
     "dist",
     "python",
     "r",
+    "matlab",
     "cordis.patch.yml"
   ],
   "bugs": {
