@@ -1,5 +1,5 @@
 # DSH Plot Viewer
-A matplotlib viewer plugin for DeepSeek Harness. 
+A plot viewer plugin for DeepSeek Harness. 
 
 ## Quickly Start
 1. Open your DeepSeek Harness and click `Plugins`. 
