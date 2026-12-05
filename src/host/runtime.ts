@@ -9,7 +9,7 @@ import type { ShellExecSpec } from '@deepseek-ai/dsh-shell'
 
 import { resolve, delimiter } from 'node:path'
 import { tmpdir } from 'node:os'
-import { mkdirSync } from 'node:fs'
+import { accessSync, constants, mkdirSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 // 这里设计的是 python 的入口，
@@ -18,6 +18,11 @@ const helperPath = fileURLToPath(
   // 一会下去再 check 这个路径对不对吧 QwQ
   new URL('../../python/', import.meta.url)
 )
+const rProfilePath = fileURLToPath(new URL('../../r/profile.R', import.meta.url))
+const stataAdoPath = fileURLToPath(new URL('../../stata/', import.meta.url))
+const defaultStataAdoPath = 'UPDATES;BASE;SITE;.;PERSONAL;PLUS;OLDPLACE'
+const matlabLauncherDir = fileURLToPath(new URL('../../matlab/bin/', import.meta.url))
+const matlabLauncher = resolve(matlabLauncherDir, 'matlab')
 
 // 图片输出路径，用 tmpDir，因为不是完全访问的话这个沙箱不让碰 ~/.dsh 目录
 // TODO: 后面试试电脑重启的话那些图还有没有了，好像这是我第一次用 tmpdir 来着
@@ -27,8 +32,41 @@ export const plotDir = resolve(tmpdir(), 'dsh-plots')
 // TODO: 后续应该可以考虑通过沙箱的路径配置来放宽限制（吧），抽空看看怎么搞
 const mplConfigDir = resolve(tmpdir(), 'dsh-matplotlib')
 
+function findMatlab(shellPath: string | undefined, workdir: string): string | undefined {
+  const canLaunch = (path: string) => {
+    try {
+      accessSync(path, constants.X_OK)
+      return statSync(path).isFile() && realpathSync(path) !== realpathSync(matlabLauncher)
+    } catch {
+      return false
+    }
+  }
+
+  const fromPath = shellPath?.split(delimiter)
+    .map(directory => resolve(workdir, directory, 'matlab'))
+    .find(canLaunch)
+  if (fromPath || process.platform !== 'darwin') return fromPath
+
+  // MATLAB installs an app bundle on macOS and may leave its CLI off PATH.
+  try {
+    return readdirSync('/Applications')
+      .filter(name => /^MATLAB_R\d{4}[ab]\.app$/.test(name))
+      .sort()
+      .reverse()
+      .map(name => resolve('/Applications', name, 'bin', 'matlab'))
+      .find(canLaunch)
+  } catch {
+    return undefined
+  }
+}
+
 function injectEnv(spec: ShellExecSpec): ShellExecSpec {
   // 给这个注入 bridge 需要的 env，一个，感觉不是很优雅，后续看看有没有别的方案
+  const stataSearchPath = spec.env?.S_ADO ?? process.env.S_ADO
+  const shellPath = spec.env?.PATH ?? process.env.PATH
+  const matlab = process.platform === 'darwin' || process.platform === 'linux'
+    ? findMatlab(shellPath, spec.workdir)
+    : undefined
   return {
     ...spec,
     env: {
@@ -41,6 +79,16 @@ function injectEnv(spec: ShellExecSpec): ShellExecSpec {
 
       MPLBACKEND: 'module://plot_bridge.backend',
       MPLCONFIGDIR: mplConfigDir,
+      R_PROFILE_USER: rProfilePath,
+      DSH_ORIGINAL_R_PROFILE_USER: spec.env?.R_PROFILE_USER ?? process.env.R_PROFILE_USER ?? '',
+      ...(process.platform !== 'win32' && {
+        S_ADO: `"${stataAdoPath}";${stataSearchPath || defaultStataAdoPath}`,
+        DSH_STATA_UTC_OFFSET: String(new Date().getTimezoneOffset())
+      }),
+      ...(matlab && {
+        PATH: [matlabLauncherDir, shellPath].filter(value => value !== undefined).join(delimiter),
+        DSH_MATLAB_EXECUTABLE: matlab
+      }),
       DSH_PLOT_DIR: plotDir
     }
   }

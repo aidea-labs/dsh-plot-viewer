@@ -23,6 +23,9 @@
   "files": [
     "dist",
     "python",
+    "r",
+    "stata",
+    "matlab",
     "cordis.patch.yml"
   ],
   "bugs": {
