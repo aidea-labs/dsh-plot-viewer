@@ -6,11 +6,13 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { ShellExecSpec } from '@deepseek-ai/dsh-shell'
+import type {} from '@deepseek-ai/dsh-system-prompt'
 
 import { resolve, delimiter } from 'node:path'
 import { tmpdir } from 'node:os'
 import { accessSync, constants, mkdirSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { loadPrompt } from './prompt.js'
 
 // 这里设计的是 python 的入口，
 const helperPath = fileURLToPath(
@@ -97,6 +99,14 @@ function injectEnv(spec: ShellExecSpec): ShellExecSpec {
 export function setupRuntime(ctx: Context) {
   mkdirSync(plotDir, { recursive: true })
   mkdirSync(mplConfigDir, { recursive: true })
+
+  ctx.inject(['systemPrompt'], (child) => {
+    child.effect(() => child.systemPrompt.section({
+      name: 'dsh-plot-viewer:usage',
+      order: 100,
+      text: loadPrompt('en')
+    }))
+  })
 
   const shell = ctx.shell
   const originalExecute = shell.execute
