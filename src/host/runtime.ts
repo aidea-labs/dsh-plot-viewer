@@ -33,6 +33,7 @@ export const plotDir = resolve(tmpdir(), 'dsh-plots')
 // 先把 matplotlib 的这个缓存放到 tmp 的目录里
 // TODO: 后续应该可以考虑通过沙箱的路径配置来放宽限制（吧），抽空看看怎么搞
 const mplConfigDir = resolve(tmpdir(), 'dsh-matplotlib')
+const executeOwner = Symbol('plot-viewer shell wrapper')
 
 function findMatlab(shellPath: string | undefined, workdir: string): string | undefined {
   const canLaunch = (path: string) => {
@@ -109,17 +110,21 @@ export function setupRuntime(ctx: Context) {
   })
 
   const shell = ctx.shell
-  const originalExecute = shell.execute
-
   ctx.effect(() => {
-    const patchedExecute: typeof shell.execute = (spec) => {
-      return originalExecute.call(shell, injectEnv(spec))
+    const originalExecute = shell.execute
+    const owner = {}
+    let active = true
+    const patchedExecute: typeof shell.execute = spec => {
+      return originalExecute.call(shell, active ? injectEnv(spec) : spec)
     }
 
+    // Cordis wraps methods on access, so comparing function references cannot identify our wrapper.
+    Object.defineProperty(patchedExecute, executeOwner, { value: owner })
     shell.execute = patchedExecute
 
     return () => {
-      if (shell.execute === patchedExecute) {
+      active = false
+      if (Reflect.get(shell.execute, executeOwner) === owner) {
         shell.execute = originalExecute
       }
     }
