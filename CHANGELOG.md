@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.1.1...v1.2.0) (2026-12-10)
+
+
+### Features
+
+* **cli:** add cli for dsh-plot-viewer ([a74de39](https://github.com/aidea-labs/dsh-plot-viewer/commit/a74de39a10188f22b41594b6daa9c1db55451232))
+* **cli:** add Python environment doctor command ([6a5a967](https://github.com/aidea-labs/dsh-plot-viewer/commit/6a5a967d83a52d1547f6cb6c2ac1ec47be43b0e9))
+* **matlab:** add MATLAB plot capture ([03d94fa](https://github.com/aidea-labs/dsh-plot-viewer/commit/03d94fa08a88ab77913a36cdd17afbacbd88a94d))
+* **prompt:** add Matplotlib viewer guidance to DSH ([932b134](https://github.com/aidea-labs/dsh-plot-viewer/commit/932b1342f4523a8fc88104432d6a18a19cd82279))
+* **prompt:** add R and Stata plot guidance ([1d5b247](https://github.com/aidea-labs/dsh-plot-viewer/commit/1d5b2479368ed22738ebf3dc45f3db97c6f12663))
+* **r:** add R plot capture ([07310d8](https://github.com/aidea-labs/dsh-plot-viewer/commit/07310d8d4bfc9e86f89d436137e5d0204d55edca))
+* **stata:** add Stata plot capture ([d3af0cb](https://github.com/aidea-labs/dsh-plot-viewer/commit/d3af0cbfe20387865d1d03f65d9ed1f1a95495a2))
+
 ## [1.1.1](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.1.0...v1.1.1) (2026-12-04)
 
 
