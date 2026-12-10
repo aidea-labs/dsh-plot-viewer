@@ -1,4 +1,8 @@
-// server 所使用的路由
-export const PLOTS_PATH = '/api/plot-viewer/plots'
-export const PLOT_EVENTS_PATH = '/api/plot-viewer/events'
+export const PLOT_API_PATH = '/api/plot-viewer'
+export const PLOTS_RESOURCE = 'plots'
+export const PLOT_EVENTS_RESOURCE = 'events'
 export const PLOT_EVENT = 'plot'
+
+export function plotSessionPath(sessionId: string, resource: typeof PLOTS_RESOURCE | typeof PLOT_EVENTS_RESOURCE): string {
+  return `${PLOT_API_PATH}/${encodeURIComponent(sessionId)}/${resource}`
+}

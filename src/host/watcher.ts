@@ -1,51 +1,69 @@
-import { watch, mkdirSync } from 'node:fs'
+import { watch } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { Plot } from '../shared/plot.js'
 import { readPlot } from './image.js'
 
-// Wolf! Watch!
-export function watchPlots(
-  plotDir: string,
-  onPlot: (plot: Plot) => void
-) {
-  mkdirSync(plotDir, { recursive: true })
+async function scanPlots(directory: string, seen: Set<string>, onPlot: (plot: Plot) => void) {
+  const entries = await readdir(directory, { withFileTypes: true }).catch(error => {
+    if (error.code === 'ENOENT') return []
+    throw error
+  })
 
+  entries.sort((a, b) => a.name.localeCompare(b.name))
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith('.png') || seen.has(entry.name)) continue
+
+    const plot = await readPlot(resolve(directory, entry.name)).catch(() => undefined)
+    if (!plot) continue
+    seen.add(entry.name)
+    onPlot(plot)
+  }
+}
+
+export async function listPlots(directory: string): Promise<Plot[]> {
+  const plots: Plot[] = []
+  await scanPlots(directory, new Set(), plot => plots.push(plot))
+  return plots
+}
+
+export function watchPlots(directory: string, onPlot: (plot: Plot) => void) {
   const seen = new Set<string>()
+  let initial = true
+  let pending = true
+  let scanning = false
+  let closed = false
 
-  async function scan() {
-    const files = await readdir(plotDir)
-
-    for (const filename of files) {
-      // 好像 Python 那边就是 PNG.先盯着 PNG，后续再加上 PDF，JPG 之类的格式，
-      if (!filename.endsWith('.png')) continue
-      if (seen.has(filename)) continue
-
-      // TODO: 发现个问题，后面有时间了搞一下
-      // 就是每次启动的时候控制台都会嗖嗖嗖地把之前这个目录里的文件都走一遍。
-      // 我感觉是不是可以直接和 python 通信，那边生图了这边直接能收到消息
-      // 但这样重启 dsh 的时候是不是会让上次跑的就没了，这个状态没办法保证
-      // 诶，那我如果关机重启电脑，是不是这个 tmp 的图也没了就
-      // 蒜鸟，后面请伟大的 GPT 大人帮我解决这个问题吧。。。
-      seen.add(filename)
-      console.log(
-        '[plot-viewer.watchPlots] find plot:',
-        filename
-      )
-
-      try {
-        onPlot(await readPlot(resolve(plotDir, filename)))
-      } catch {
-        seen.delete(filename)
+  async function flush() {
+    if (closed || scanning) return
+    scanning = true
+    try {
+      while (pending && !closed) {
+        pending = false
+        await scanPlots(directory, seen, plot => {
+          if (!closed && !initial) onPlot(plot)
+        })
       }
+    } catch (error) {
+      console.error('[plot-viewer] Cannot scan plot directory', error)
+    } finally {
+      scanning = false
     }
   }
 
-  const watcher = watch(plotDir, () => {
-    void scan().catch(console.error)
+  const watcher = watch(directory, () => {
+    pending = true
+    void flush()
   })
+  watcher.on('error', error => console.error('[plot-viewer] Cannot watch plot directory', error))
 
-  void scan().catch(console.error)
+  const ready = flush().then(() => { initial = false })
 
-  return () => watcher.close()
+  return {
+    ready,
+    close() {
+      closed = true
+      watcher.close()
+    }
+  }
 }
