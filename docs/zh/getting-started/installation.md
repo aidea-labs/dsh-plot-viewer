@@ -34,18 +34,7 @@
 
 ## 方式二：从源码安装
 
-需要调试未发布版本或参与开发时，可以构建本地包。源码安装还需要 Git、Node.js 20 或更新版本，以及 npm：
-
-```bash
-git clone https://github.com/aidea-labs/dsh-plot-viewer.git
-cd dsh-plot-viewer
-npm install
-npm run build
-```
-
-随后在 DSH 的“添加插件”对话框中输入**仓库根目录**，也就是包含 `package.json` 的 `dsh-plot-viewer/` 目录，而不是 `dist/`。`dist/` 只是构建产物目录。
-
-也可以按照贡献指南中的补丁方式启动 DSH。完整的本地调试流程见[贡献指南](../development/contributing.md)。
+要试用未发布版本，请按[贡献指南](../development/contributing.md)构建项目，然后在 DSH 的「添加插件」里输入项目根目录的绝对路径。
 
 ## 可选：初步检查 Python 环境
 
@@ -73,7 +62,7 @@ npx dsh-plot-viewer doctor --help
 
 在 DSH 插件页面检查插件状态。若当前版本没有提供直接更新入口，先卸载旧版本，再按相同包名安装新版本。
 
-卸载插件只影响插件本身，不一定删除已经捕获到临时目录的图片，也不会自动卸载你自行安装的 Matplotlib、ggplot2 等语言依赖。图片的保存位置和清理注意事项见[图片存储与隐私](../guide/storage.md)。
+卸载插件只影响插件本身，不一定删除会话目录里已保存的图片，也不会自动卸载你自行安装的 Matplotlib、ggplot2 等语言依赖。图片的保存位置和清理注意事项见[图片存储与隐私](../guide/storage.md)。
 
 ## 兼容范围
 

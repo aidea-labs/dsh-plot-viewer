@@ -5,31 +5,17 @@ This page explains why plotting code produces an image in the right-hand panel a
 ## Overall Data Flow
 
 ```text
-DSH Agent executes a shell command
-        │
-        ▼
-Host plugin injects the language runtime environment
-        │
-        ▼
-Python / R / Stata / MATLAB capture and publish PNG
-        │
-        ▼
-Operating system temporary directory / dsh-plots
-        │
-        ▼
-Directory scan and fs.watch monitoring
-        │
-        ▼
-Read PNG, extract metadata, convert to Base64
-        │
-        ▼
-PlotService (host memory)
-        │
-        ├── HTTP: initial image list
-        └── SSE: new image events
-        │
-        ▼
-Browser PlotStore → right-hand PlotViewer
+A DSH session runs a shell command
+        ↓
+The plugin sets the session’s plot directory and language bridges
+        ↓
+Python / R / Stata / MATLAB writes PNGs into the session directory
+        ↓
+The host reads saved images and watches the directory for new files
+        ↓
+The client loads history over HTTP and receives new plots over SSE
+        ↓
+The current session’s right-hand plot viewer
 ```
 
 ## 1. DSH Plugin Loading
@@ -43,7 +29,7 @@ Browser PlotStore → right-hand PlotViewer
       config: {}
 ```
 
-The host installs runtime environment injection, the image service, HTTP/SSE endpoints, and the directory watcher in sequence. The browser registers the right-hand **Plots / 绘图** tab and requests image data.
+The host registers a shell wrapper and the plot endpoints. The browser registers the right-hand **Plots** tab and uses the session ID to request history and subscribe to new plots.
 
 As a result, the plugin has no separate `start` command and does not require users to configure an HTTP port.
 
@@ -58,8 +44,9 @@ The plugin wraps DSH's `shell.execute` and prepares the bridge environment for e
 | Stata | Extends `S_ADO` and installs graphics hooks on non-Windows systems |
 | MATLAB | Adds the batch wrapper to `PATH` after locating the real program on macOS/Linux |
 
-!!! warning "Injection applies to every wrapped shell command"
-    The wrapper does not first detect whether a command is related to plotting. Every execution receives the bridge environment: `MPLBACKEND` and `MPLCONFIGDIR` are replaced, `R_PROFILE_USER` is pointed to the packaged profile, `PYTHONPATH` and non-Windows `S_ADO` are extended, and the MATLAB wrapper directory may be prepended to `PATH`. There is no per-command opt-in. The original R profile is preserved separately and loaded where possible, but a custom Matplotlib backend is not. Commands unrelated to plotting can therefore also be affected, particularly when they depend on their own backend or startup configuration.
+The plugin takes the session ID from the DSH shell execution policy and passes the corresponding directory to the language bridges as `DSH_PLOT_DIR`. In **Workspace Write** mode, it adds that directory to the locations the command can write to. The shell command runs unchanged in read-only mode, without a valid session ID, or if plot storage cannot be prepared.
+
+When enabled, the bridge sets the environment variables listed above for eligible shell commands, including commands that do not draw plots.
 
 The plugin also registers plotting guidance in the DSH system prompt. The current host always calls `loadPrompt('en')`, so this guidance is English even when the interface is Chinese. It covers Python, R, and Stata, but not MATLAB. This agent guidance is separate from the Viewer's English/Chinese interface localization and does not itself add capture support for another library.
 
@@ -85,32 +72,26 @@ After invoking the original graphics naming logic, the Stata adapter exports the
 
 The wrapper intercepts only `matlab -batch` and appends export logic after the original statement. When the batch finishes, Figures that remain open and contain content are exported at 150 DPI. Each figure is handled independently, so a failure for one figure does not prevent subsequent images from being processed.
 
-## 4. Directory Watching and the Image Service
+## 4. Plot Directories and File Reads
 
-The host scans existing files at startup and then uses `fs.watch` to discover new files. It currently processes only:
-
-- Top-level files in `dsh-plots`;
-- Lowercase `.png` extensions;
-- Images whose filenames have not already been processed.
-
-Each image is read fully into memory, converted to Base64, and assigned its filename as its ID. The service sorts by ID, with no count limit or pagination.
+Each session has its own directory under `~/.dsh/plot-viewer/<sessionID>/`, or under `$DSH_HOME/plot-viewer/<sessionID>/` when the DSH host uses a custom home. The host scans lowercase `.png` files at the top level of that directory. It reads title and timestamp metadata and converts the image to Base64 text for transfer. The filename without `.png` is the plot ID, which the client uses to merge and deduplicate results.
 
 ## 5. Browser Communication
 
 | Endpoint | Purpose |
 | --- | --- |
-| `/api/plot-viewer/plots` | Retrieves the complete image list, including Base64 data |
-| `/api/plot-viewer/events` | Receives new images through Server-Sent Events |
+| `/api/plot-viewer/<sessionID>/plots` | Reads the session’s complete plot list from disk |
+| `/api/plot-viewer/<sessionID>/events` | Streams new plots for that session through SSE |
 
-The SSE event is named `plot`, and heartbeats are sent periodically. After EventSource reconnects, the client fetches the complete list again; when a new image arrives, it is added to the store and selected.
+SSE is the browser’s live connection for receiving updates from the server. The client loads history after the stream opens. When you switch away, the viewer keeps the connection and loaded plots for 10 minutes. After that it disconnects and drops the browser cache, then reloads from disk when you reopen the session. Only a new plot in the active session opens the viewer and becomes selected automatically.
 
-This design is simple and direct, but many or very large images increase host memory, browser memory, and transfer costs. If an image file is deleted externally, data already loaded into memory is not automatically removed in sync.
+Deleting a PNG does not remove an already loaded entry from the panel. History is currently loaded in one request, without pagination.
 
 ## 6. Security Boundaries
 
 The HTTP/SSE endpoints require DSH to use a loopback address, compare the request `Host` header with the configured DSH origin's host and port, and validate DSH connection credentials. They do not inspect a separate `Origin` request header. This is not an image service intended for independent public deployment.
 
-The current image directory and in-memory list have no Session dimension, so images are not isolated between sessions. For further implications, see [Image Storage and Privacy](../guide/storage.md).
+The session ID in the request path determines which directory the host reads. The endpoint uses DSH connection authorization, and access to files on disk depends on operating system permissions. See [Image Storage and Privacy](../guide/storage.md).
 
 ## Source Code Entry Points
 
@@ -118,6 +99,7 @@ The current image directory and in-memory list have no Session dimension, so ima
 | --- | --- |
 | Host plugin assembly | `src/index.ts` |
 | Runtime environment | `src/host/runtime.ts` |
+| Session storage | `src/host/storage.ts` |
 | Image watching | `src/host/watcher.ts` |
 | HTTP/SSE | `src/host/server.ts` |
 | Frontend integration and state | `src/client/index.ts`, `src/client/store.ts` |

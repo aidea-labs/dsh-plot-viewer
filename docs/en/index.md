@@ -31,11 +31,11 @@ For detailed steps, see [Installation](getting-started/installation.md) and [Qui
 
 For the complete library list, additional dependencies, and limitations, see [Supported Languages and Plotting Libraries](guide/supported-libraries.md).
 
-## Current Limitations
+## Plot History and Formats
 
-DSH Plot Viewer currently focuses on **static PNG images**; it is not a general-purpose visualization application runtime. HTML charts, interactive maps, and WebGL scenes are not embedded with their native interactions, although some libraries can render to PNG first for display. Deleting historical images, isolating images between sessions, and supporting interactive charts are still planned; see the [Roadmap](project/roadmap.md) for details.
+Plots are stored locally by session. Reopen a session after restarting DSH to see the images still on disk. See [Image Storage and Privacy](guide/storage.md) for the location and cleanup steps.
 
-Sessions can currently see shared image history, and old images in the temporary directory may reappear after a restart. To retain, clean up, or handle sensitive charts, see [Image Storage and Privacy](guide/storage.md).
+The viewer displays static PNGs. You can export interactive charts such as Plotly to PNG for viewing. Hover and filtering remain available in the original chart.
 
 ## Get Help
 

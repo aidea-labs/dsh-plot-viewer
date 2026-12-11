@@ -2,61 +2,19 @@
 
 欢迎通过 Issue、文档改进、缺陷修复和新后端支持参与 DSH Plot Viewer。本页介绍本地开发流程；提交前请同时阅读仓库根目录的 `CONTRIBUTING.md`。
 
-## 准备环境
+## 在桌面版 DSH 中加载本地插件
 
-需要：
-
-- Git；
-- Node.js 20 或更新版本与 npm（发布工作流当前使用 Node.js 24）；
-- 可用于调试的 DeepSeek Harness CLI；
-- 至少一种绘图运行时。只做文档或前端修改时，不必一次安装全部语言环境。
-
-克隆并安装依赖：
+准备 Git、Node.js 24（发布工作流使用的版本）和 DeepSeek Harness 桌面版，然后构建项目：
 
 ```bash
 git clone https://github.com/aidea-labs/dsh-plot-viewer.git
 cd dsh-plot-viewer
-npm install
+npm ci
 npm run build
+pwd
 ```
 
-如需更新 DSH CLI：
-
-```bash
-npm install -g @deepseek-ai/dsh
-```
-
-## 构建与监听
-
-| 命令 | 用途 |
-| --- | --- |
-| `npm run build` | 编译 TypeScript 并打包浏览器客户端 |
-| `npm run dev` | 监听 TypeScript 文件并持续编译；不会替代客户端打包步骤 |
-| `npm test` | 当前只是“未配置测试”的占位命令，会返回失败 |
-
-`npm run build` 会执行 `tsc` 和 `scripts/build-client.mjs`。修改 React 客户端后，应执行完整构建，不要只依赖 `tsc --watch`。
-
-项目当前没有自动化测试套件，因此构建成功并不等于所有语言后端都验证通过。提交相关修改时，请至少用最小示例手工测试受影响的路径。
-
-## 使用补丁启动 DSH
-
-仓库中的 `cordis.patch.yml` 会把本地 `dsh-plot-viewer` 注册到 DSH：
-
-```yaml
-- insert:
-    - id: plot-viewer
-      name: dsh-plot-viewer
-      config: {}
-```
-
-在项目根目录启动：
-
-```bash
-npm run build
-dsh web --patch "$PWD/cordis.patch.yml"
-```
-
-随后在 DSH 会话中运行一个最小 Matplotlib 示例。修改服务端或客户端代码后，按需重新构建并重启/刷新调试实例。
+打开 DSH 的「插件」，在「添加插件」中粘贴 `pwd` 输出的绝对路径，也就是包含 `package.json` 的项目根目录。改完插件后重新运行 `npm run build` 并重新加载插件，让 DSH 读到最新构建。
 
 ## 准备 Python 测试环境
 

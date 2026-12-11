@@ -2,61 +2,19 @@
 
 Contributions to DSH Plot Viewer are welcome through Issues, documentation improvements, bug fixes, and new backend support. This page describes the local development workflow; before submitting, also read `CONTRIBUTING.md` in the repository root.
 
-## Prepare Your Environment
+## Load the Local Plugin in DSH Desktop
 
-You need:
-
-- Git;
-- Node.js 20 or newer and npm (the release workflow currently uses Node.js 24);
-- A DeepSeek Harness CLI suitable for debugging;
-- At least one plotting runtime. For documentation- or frontend-only changes, you do not need to install every language environment at once.
-
-Clone the repository and install dependencies:
+Install Git, Node.js 24 (the version used by the release workflow), and the DeepSeek Harness desktop app. Then build the project:
 
 ```bash
 git clone https://github.com/aidea-labs/dsh-plot-viewer.git
 cd dsh-plot-viewer
-npm install
+npm ci
 npm run build
+pwd
 ```
 
-To update the DSH CLI:
-
-```bash
-npm install -g @deepseek-ai/dsh
-```
-
-## Build and Watch
-
-| Command | Purpose |
-| --- | --- |
-| `npm run build` | Compiles TypeScript and bundles the browser client |
-| `npm run dev` | Watches TypeScript files and compiles continuously; does not replace the client bundling step |
-| `npm test` | Currently a placeholder for "no tests configured" and returns a failure |
-
-`npm run build` runs `tsc` and `scripts/build-client.mjs`. After modifying the React client, run a full build rather than relying only on `tsc --watch`.
-
-The project does not currently have an automated test suite, so a successful build does not mean all language backends have been verified. When submitting related changes, manually test at least the affected paths with minimal examples.
-
-## Start DSH with the Patch
-
-The repository's `cordis.patch.yml` registers the local `dsh-plot-viewer` with DSH:
-
-```yaml
-- insert:
-    - id: plot-viewer
-      name: dsh-plot-viewer
-      config: {}
-```
-
-Start from the project root:
-
-```bash
-npm run build
-dsh web --patch "$PWD/cordis.patch.yml"
-```
-
-Then run a minimal Matplotlib example in a DSH session. After modifying server or client code, rebuild and restart/refresh the debugging instance as needed.
+Open **Plugins** in DSH. In **Add Plugin**, paste the absolute path printed by `pwd`. It is the repository root containing `package.json`. After changing the plugin, run `npm run build` again and reload the plugin so DSH picks up the updated build.
 
 ## Prepare a Python Test Environment
 

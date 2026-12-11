@@ -34,18 +34,7 @@ No additional configuration file is required after installation. Start a new ses
 
 ## Option 2: Install from Source
 
-To debug an unreleased version or contribute to development, you can build a local package. Source installation additionally requires Git, Node.js 20 or newer, and npm:
-
-```bash
-git clone https://github.com/aidea-labs/dsh-plot-viewer.git
-cd dsh-plot-viewer
-npm install
-npm run build
-```
-
-In the DSH **Add Plugin** dialog, enter the **repository root**: the `dsh-plot-viewer/` directory containing `package.json`, not `dist/`. The `dist/` directory contains build output only.
-
-You can also start DSH using the patch method described in the contributing guide. For the complete local debugging workflow, see the [Contributing Guide](../development/contributing.md).
+To try an unreleased version, build the checkout using the [Contributing Guide](../development/contributing.md), then enter the absolute path to the repository root in DSH’s **Add Plugin** dialog.
 
 ## Optional: Check the Python Environment
 
@@ -73,7 +62,7 @@ For command output details, see [CLI and Environment Diagnostics](../reference/c
 
 Check the plugin status on the DSH Plugins page. If the current version does not provide a direct update option, uninstall the old version and then install the new version using the same package name.
 
-Uninstalling the plugin affects only the plugin itself. It may not delete images already captured in the temporary directory, and it does not automatically uninstall language dependencies such as Matplotlib or ggplot2 that you installed yourself. For image locations and cleanup considerations, see [Image Storage and Privacy](../guide/storage.md).
+Uninstalling the plugin affects only the plugin itself. It may not delete images already saved in the session directories, and it does not automatically uninstall language dependencies such as Matplotlib or ggplot2 that you installed yourself. For image locations and cleanup considerations, see [Image Storage and Privacy](../guide/storage.md).
 
 ## Compatibility Scope
 

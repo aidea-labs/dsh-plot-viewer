@@ -6,7 +6,7 @@ The plot viewer is located in the DSH right sidebar. Its label is **Plots** in t
 
 Select the **Plots** tab on the right side of a DSH session. Before any images have been captured, the panel displays "No plots available." This usually means there are no results yet, not necessarily that the plotting code failed.
 
-When the panel is mounted, the arrival of a new image attempts to open the tab and select the new plot. Depending on the interface state, you may need to switch back to **Plots** manually. The plugin also loads images already present in the capture directory when it starts, so what you see may not have been generated in the current session.
+When a new plot arrives, the plugin tries to open the active session’s **Plots** tab and select it. You can also open the panel manually to see plots saved in that session.
 
 !!! warning "An empty or stale panel is not conclusive"
     Initial list-request and SSE connection failures are currently written to the developer console rather than presented as a dedicated visible error. An empty panel or old history can therefore also indicate an authorization or network problem. If you expected a new plot, inspect the DSH logs and browser/developer-console messages instead of relying only on the empty-state text.
@@ -59,7 +59,7 @@ Click the download icon in the toolbar to save the **currently selected image** 
 <plot-id>.png
 ```
 
-The download directory is determined by the DSH desktop environment or browser. Downloading does not delete the original file from the plugin's temporary directory or modify the original plotting script.
+The download directory is determined by the DSH desktop environment or browser. Downloading does not delete the original file from the session directory or modify the original plotting script.
 
 ## Image Loading Failures
 

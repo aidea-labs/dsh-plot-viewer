@@ -10,7 +10,7 @@ No, and that subcommand does not exist. DSH loads the plugin automatically. The 
 
 ## Why Is There No Image After Running `python plot.py` in a Regular Terminal?
 
-A regular terminal does not use the runtime environment that the plugin injects into DSH's `shell.execute`. Have the agent in a DSH session run the code; for local development, use the patch-based startup method provided by the repository.
+A regular terminal does not use the runtime environment that the plugin injects into DSH's `shell.execute`. Have the agent in a DSH session run the code.
 
 ## Does Matplotlib Code Still Need `plt.show()`?
 
@@ -28,25 +28,25 @@ The Viewer currently consumes only lowercase `.png` files at the top level of th
 
 Native interactions are not supported. Plotly, Altair, Bokeh, and similar libraries can be presented only through a static PNG workflow; hover, filtering, dynamic zoom, and animations are lost. These libraries also currently lack a dedicated automatic Python capture adapter like the one for Matplotlib. For an export-and-display workflow that does not use internal plugin directories, see the [static PNG examples](../guide/examples.md).
 
-## Can I Change the Image Output Directory to My Project?
+## Can I Change the Image Output Directory?
 
-There is currently no public setting or `--output` option; the plugin uses `dsh-plots` under the operating system temporary directory. For long-term retention, use the download button or save an additional copy to the project directory in the plotting code.
+Save an extra copy from your plotting code to any project directory. The plugin manages its capture directory by session and has no public setting or `--output` option for it.
 
-## Are Images Retained Permanently?
+## Can I Still See My Plots After Restarting DSH?
 
-Do not assume so. The plugin itself does not automatically expire and clean images, but the operating system may clean the temporary directory. Restarting DSH or the plugin may also reload old images from the directory. Explicitly download or save important results elsewhere.
+Yes. Reopen the same session and the viewer loads the PNGs still on disk.
 
-## How Do I Delete Historical Images in the Viewer?
+## How Do I Delete Old Plots?
 
-There is currently no delete or clear button. Manually deleting temporary files also does not immediately remove data already loaded into host and browser memory. For sensitive images, first retain the results you need, then close the relevant instances, clean the temporary directory, and restart.
+Close DSH and delete the PNGs in that session’s directory. See [Image Storage and Privacy](../guide/storage.md) for the location.
 
-## Are Images Isolated Between Sessions?
+## Does Each Session Have Its Own Plot History?
 
-No. All sessions currently share the capture directory and image list, so a new session may see results from old sessions. Session isolation is on the roadmap but has not yet been implemented.
+Yes. The right sidebar shows the plot history of the session you open.
 
 ## Does the Plugin Upload Images to Third Parties?
 
-The plugin source contains no logic that actively uploads images to third parties, and the frontend retrieves images through the DSH same-origin API. However, images exist as PNG and Base64 data in the local temporary directory, host memory, and browser memory, and API data includes local paths, so they should still be handled as sensitive data.
+The plugin reads plots through DSH’s local interface, and PNGs are stored on your machine.
 
 ## Why Does Remote or Proxied Access Return 403?
 

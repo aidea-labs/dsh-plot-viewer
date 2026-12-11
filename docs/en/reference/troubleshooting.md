@@ -5,7 +5,7 @@ We recommend diagnosing problems in this order: **is the plugin loaded → did t
 ## Quick Checklist
 
 1. `dsh-plot-viewer` is installed and enabled on the DSH Plugins page.
-2. The plotting code runs **in a DSH session**, not in a regular system terminal.
+2. Run the plotting code inside a DSH session with **Workspace Write** selected. In **Read Only** mode, the plugin skips plot capture.
 3. Python uses `plt.show()`; R graphics objects are explicitly printed with `print()`.
 4. The **Plots / 绘图** tab exists on the right.
 5. The minimal Matplotlib example runs without a Python exception.
@@ -109,24 +109,13 @@ This is a font and plotting library configuration issue, usually not an image tr
 
 ## The Panel Shows Historical Plots, but No New Plot from This Run
 
-The image directory is not currently isolated by session, and old plots are reloaded at startup. If a new plot does not appear, check whether this run successfully generated a PNG rather than treating the presence of images as proof that the current execution succeeded.
+The panel can show plots saved earlier in the same session. Check that the agent’s latest command completed, then look for a new PNG in that session’s directory. See [Image Storage and Privacy](../guide/storage.md) for the path.
 
-A newly arrived image is usually selected, but some interface states require manually opening the **Plots** panel. You can also use the thumbnails to check the end of the list.
+If you manually overwrite a PNG, an already loaded entry can still show the old image. Export each result with a unique filename.
 
-If you manually replaced a capture file but kept the same basename, the Viewer will not update that entry during the current host process lifetime. Filenames are image IDs and duplicates are ignored. Publish a uniquely named file, or close DSH, clean up the old file and in-memory state, and restart before reusing the name.
+## Images Load Slowly or Use a Lot of Memory
 
-## Images Fail to Load, Performance Is Slow, or Memory Usage Is High
-
-The current implementation converts complete PNGs to Base64, retains them in both host and browser memory, and requests the complete list without pagination or a count limit.
-
-Recommendations:
-
-- Reduce the number of high-resolution images generated in a single session;
-- After downloading the results you want to keep, close DSH, clean the temporary capture directory, and restart;
-- Avoid repeatedly calling `show()` on very large Figures;
-- When an image fails to load, use the minimal example to distinguish a single corrupt image from an overall connection problem.
-
-Manually deleting PNGs does not immediately clear images already loaded into memory.
+The viewer loads the full plot list for the current session and keeps image data for display. A session with many high-resolution images can load slowly. Try one small plot to check whether images display at all.
 
 ## HTTP 403 or Remote Access Failures
 

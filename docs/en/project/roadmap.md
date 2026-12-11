@@ -4,8 +4,7 @@ The following items come from the public plans in the repository README. They de
 
 ## Planned Improvements
 
-- [ ] **Image isolation between Sessions**: Prevent images from different sessions from being mixed into the same view or storage scope.
-- [ ] **Optimize storage of images captured by the Viewer**: Improve temporary files, lifecycle, and space management.
+- [ ] **Optimize storage of images captured by the Viewer**: Improve automatic cleanup and disk space management.
 - [ ] **Delete historical images**: Provide the ability to delete historical results in the viewer.
 - [ ] **Support dynamic, interactive charts**: Explore interactive visualizations beyond static PNG.
 - [ ] **Support inserting images into context**: Enable agents to further read and use generated images.
@@ -16,7 +15,7 @@ The following items come from the public plans in the repository README. They de
 
 The roadmap is not a support matrix. In particular:
 
-- Image deletion, session isolation, and native interactive charts cannot currently be treated as available capabilities;
+- Image deletion and native interactive charts cannot currently be treated as available capabilities;
 - Planned "images in context" support does not mean agents can automatically see images in the viewer today;
 - New backends and interactive support may require changes to the host, client, and language bridge layers together.
 

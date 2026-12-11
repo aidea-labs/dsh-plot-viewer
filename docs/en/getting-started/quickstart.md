@@ -4,7 +4,7 @@ After installing the plugin, the easiest way to use it is to describe the plot y
 
 ## Create Your First Plot
 
-1. Send the following in a DSH session:
+1. In a DSH session, select **Workspace Write**, then send:
 
     > Use Python and Matplotlib to create a line chart showing daily reads over one week. Add a title, axis labels, and a grid, then call `plt.show()` to display the plot.
 
@@ -87,4 +87,4 @@ Ideally, your prompt to the agent should include four kinds of information:
 If the plot does not appear, explicitly add "**Call `plt.show()` at the end to display the plot**" or "**Call `print()` on the ggplot object at the end**." If there is still no result, see [Troubleshooting](../reference/troubleshooting.md).
 
 !!! tip "Running a script directly is different from running it in DSH"
-    Running `python plot.py` yourself in a regular system terminal does not use the DSH runtime environment injected by the plugin. For the plugin to capture images, have the agent in a DSH session run the code, or use the local patch-based startup method provided by the project.
+    Running `python plot.py` yourself in a regular system terminal does not use the DSH runtime environment injected by the plugin. For the plugin to capture images, have the agent in a DSH session run the code.

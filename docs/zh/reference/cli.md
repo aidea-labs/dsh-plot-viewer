@@ -92,7 +92,7 @@ doctor 不检查完整插件链路。继续检查：
 1. 绘图是否由 DSH 会话执行；
 2. 代码是否调用 `plt.show()`；
 3. 右侧“绘图”面板是否存在；
-4. 临时捕获目录是否生成 PNG；
+4. 对应会话目录下是否生成 PNG；
 5. DSH 是否通过非 loopback 地址或反向代理访问。
 
 ## doctor 不检查什么
@@ -103,17 +103,7 @@ doctor 不检查完整插件链路。继续检查：
 - R、Stata、MATLAB；
 - seaborn、plotnine、GeoPandas 等扩展库；
 - Kaleido、vl-convert、Selenium、Graphviz、浏览器驱动；
-- 临时目录权限、图片 watcher、HTTP/SSE 接口；
+- 会话目录权限、图片监视、HTTP/SSE 接口；
 - 中文字体和离屏图形环境。
 
 因此它适合作为 Python 基础排查的第一步，而不是完整的“全环境体检”。
-
-## DSH 开发命令与插件 CLI 的区别
-
-贡献指南中的：
-
-```bash
-dsh web --patch "$PWD/cordis.patch.yml"
-```
-
-是 **DSH 宿主命令**，用于本地加载补丁；不是 `dsh-plot-viewer` 子命令。普通用户从插件市场安装后不需要执行它。
