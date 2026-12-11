@@ -1,5 +1,11 @@
 .plot-viewer {
   --plot-viewer-top-gap: 4px;
+  --plot-viewer-divider: var(--dsw-alias-border-l2, #e1e7ed);
+  --plot-viewer-muted-text: var(--dsw-alias-label-secondary, #586575);
+  --plot-viewer-hover: var(--dsw-alias-interactive-bg-hover, #f4f7fa);
+  --plot-viewer-selected: var(--dsw-alias-interactive-bg-active, #eef3f8);
+  --plot-viewer-selected-text: var(--dsw-alias-label-primary-bluish, #2d4e70);
+  --plot-viewer-accent: var(--dsw-alias-state-business-primary, #6588ad);
   position: relative;
   display: flex;
   box-sizing: border-box;
@@ -10,9 +16,8 @@
   padding-top: calc(var(--plot-viewer-top-gap) + 1px);
   overflow: hidden;
   container-type: inline-size;
-  color: #222831;
-  background: #fff;
-  color-scheme: light;
+  color: var(--dsw-alias-label-primary, #222831);
+  background-color: var(--dsw-alias-bg-base, #fff);
   font-family: inherit;
 }
 
@@ -20,7 +25,7 @@
   content: '';
   position: absolute;
   inset: var(--plot-viewer-top-gap) 0 auto;
-  border-top: 1px solid #e1e7ed;
+  border-top: 1px solid var(--plot-viewer-divider);
   pointer-events: none;
 }
 
@@ -40,7 +45,7 @@
   gap: 6px;
   min-height: 43px;
   padding: 4px 9px;
-  border-bottom: 1px solid #e1e7ed;
+  border-bottom: 1px solid var(--plot-viewer-divider);
 }
 
 .plot-viewer__tools,
@@ -52,7 +57,7 @@
 
 .plot-viewer__download {
   padding-left: 6px;
-  border-left: 1px solid #e1e7ed;
+  border-left: 1px solid var(--plot-viewer-divider);
 }
 
 .plot-viewer__tool {
@@ -64,7 +69,7 @@
   border: 0;
   border-radius: 4px;
   padding: 0;
-  color: #586575;
+  color: var(--plot-viewer-muted-text);
   background: transparent;
   cursor: pointer;
   font: inherit;
@@ -72,11 +77,15 @@
   text-decoration: none;
 }
 
-.plot-viewer__tool:enabled:hover,
-.plot-viewer__download .plot-viewer__tool:hover,
+.plot-viewer__tool:enabled:hover:not([aria-pressed='true']),
+.plot-viewer__download .plot-viewer__tool:hover {
+  background: var(--plot-viewer-hover);
+  color: var(--plot-viewer-selected-text);
+}
+
 .plot-viewer__tool[aria-pressed='true'] {
-  background: #eef3f8;
-  color: #2d4e70;
+  background: var(--plot-viewer-selected);
+  color: var(--plot-viewer-selected-text);
 }
 
 .plot-viewer__tool:disabled {
@@ -87,13 +96,13 @@
 
 .plot-viewer__tool:focus-visible,
 .plot-viewer__thumbnail:focus-visible {
-  outline: 2px solid #6588ad;
+  outline: 2px solid var(--dsw-focus-ring-color, var(--plot-viewer-accent));
   outline-offset: 1px;
 }
 
 .plot-viewer__scale,
 .plot-viewer__info {
-  color: #586575;
+  color: var(--plot-viewer-muted-text);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -117,7 +126,7 @@
 }
 
 .plot-viewer__viewport:focus-visible {
-  outline: 1px solid #6588ad;
+  outline: 1px solid var(--dsw-focus-ring-color, var(--plot-viewer-accent));
   outline-offset: -2px;
 }
 
@@ -135,6 +144,8 @@
   display: block;
   height: auto;
   max-width: none;
+  /* Transparent plots keep a light backing so black axes and labels stay visible. */
+  background-color: #fff;
 }
 
 .plot-viewer__empty {
@@ -143,7 +154,7 @@
   min-height: 100%;
   margin: 0;
   place-items: center;
-  color: #586575;
+  color: var(--plot-viewer-muted-text);
   font-size: 13px;
 }
 
@@ -152,7 +163,7 @@
   width: 100px;
   min-height: 0;
   overflow: auto;
-  border-left: 1px solid #e1e7ed;
+  border-left: 1px solid var(--plot-viewer-divider);
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
@@ -177,17 +188,17 @@
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 6px;
-  color: #586575;
+  color: var(--plot-viewer-muted-text);
   background: transparent;
   cursor: pointer;
 }
 
-.plot-viewer__thumbnail:hover { background: #f4f7fa; }
+.plot-viewer__thumbnail:hover { background: var(--plot-viewer-hover); }
 
 .plot-viewer__thumbnail[aria-current='true'] {
-  border-color: #6588ad;
-  color: #2d4e70;
-  background: #eef3f8;
+  border-color: var(--plot-viewer-accent);
+  color: var(--plot-viewer-selected-text);
+  background: var(--plot-viewer-selected);
 }
 
 .plot-viewer__thumbnail-number {
