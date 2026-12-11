@@ -1,0 +1,121 @@
+site_name: DSH Plot Viewer
+site_description: A plot viewer plugin for DeepSeek Harness
+strict: true
+site_url: https://aidea-labs.github.io/dsh-plot-viewer/
+repo_url: https://github.com/aidea-labs/dsh-plot-viewer/
+repo_name: aidea-labs/dsh-plot-viewer
+edit_uri: edit/main/docs/
+copyright: 'Copyright © 2026 - present <a href="https://aidea-labs.com">AIdea-Labs</a> · 上海比翼视界信息科技有限公司'
+
+plugins:
+  - search
+  - social:
+      cards_layout_options:
+        font_family: Noto Sans SC
+  - i18n:
+      docs_structure: folder
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          name: English
+          default: true
+          build: true
+        - locale: zh
+          name: 简体中文
+          build: true
+          site_description: 在 DeepSeek Harness 中捕获、浏览和导出数据图表
+          theme:
+            language: zh
+          nav_translations:
+            Home: 首页
+            Overview: 概览
+            Getting started: 入门
+            Installation: 安装
+            Quick start: 快速上手
+            User guide: 使用指南
+            Plot viewer: 绘图查看器
+            Supported libraries: 支持的语言与绘图库
+            Examples: 示例库
+            Storage and privacy: 图片存储与隐私
+            Reference: 参考
+            How it works: 工作原理
+            CLI and diagnostics: CLI 与环境诊断
+            Troubleshooting: 故障排查
+            FAQ: 常见问题
+            Development: 开发
+            Contributing: 贡献指南
+            Documentation: 文档维护
+            Project: 项目
+            Roadmap: 路线图
+            Changelog: 更新日志
+
+theme:
+  name: material
+  language: en
+  logo: images/logo.svg
+  favicon: images/favicon/favicon.ico
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - content.code.copy
+    - search.suggest
+    - search.highlight
+    - search.share
+  palette:
+    - scheme: default
+      primary: black
+      accent: blue
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home:
+      - Overview: index.md
+      - Installation: getting-started/installation.md
+      - Quick start: getting-started/quickstart.md
+  - User guide:
+      - Plot viewer: guide/viewer.md
+      - Supported libraries: guide/supported-libraries.md
+      - Examples: guide/examples.md
+      - Storage and privacy: guide/storage.md
+  - Reference:
+      - How it works: reference/architecture.md
+      - CLI and diagnostics: reference/cli.md
+      - Troubleshooting: reference/troubleshooting.md
+      - FAQ: reference/faq.md
+  - Development:
+      - Contributing: development/contributing.md
+      - Documentation: development/documentation.md
+  - Project:
+      - Roadmap: project/roadmap.md
+      - Changelog: https://github.com/aidea-labs/dsh-plot-viewer/blob/main/CHANGELOG.md
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/SepineTam
+      name: Sepine Tam on GitHub
+    - icon: fontawesome/solid/globe
+      link: https://aidea-labs.com
+      name: AIdea-Labs
