@@ -9,9 +9,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import packageInfo from '../package.json' with { type: 'json' }
 
-import { setupRuntime, plotDir } from './host/runtime.js'
-import { watchPlots } from './host/watcher.js'
-import { PlotService } from './host/service.js'
+import { setupRuntime } from './host/runtime.js'
 import { setupServer } from './host/server.js'
 
 export const name = packageInfo.name
@@ -21,20 +19,6 @@ export const author = packageInfo.author
 export const inject = ['shell', 'webServer', 'connection']
 
 export function apply(ctx: Context) {
-  setupRuntime(ctx)  // inject
-
-  const plots = new PlotService()
-
-  setupServer(ctx, plots)
-
-  ctx.effect(() =>
-    watchPlots(plotDir, (plot) => {
-      plots.add(plot)
-
-      // console.log(
-      //   '[plot-viewer] Total plots:',
-      //   plots.list().length
-      // )
-    })
-  )
+  setupRuntime(ctx)
+  setupServer(ctx)
 }

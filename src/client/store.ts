@@ -32,16 +32,23 @@ export function createPlotStore() {
       }
     },
 
-    add(plot: Plot, select = true) {
-      if (plots.some(p => p.id === plot.id)) return
+    load(history: Plot[]) {
+      const byId = new Map(history.map(plot => [plot.id, plot]))
+      for (const plot of plots) byId.set(plot.id, plot)
+      plots = [...byId.values()].sort((a, b) => a.id.localeCompare(b.id))
+      selectedId ??= plots.at(-1)?.id
+      notify()
+    },
+
+    add(plot: Plot, select: boolean) {
+      if (plots.some(p => p.id === plot.id)) return false
 
       plots = [...plots, plot]
 
-      if (select) {
-        selectedId = plot.id
-      }
+      if (select) selectedId = plot.id
 
       notify()
+      return true
     },
 
     select(id: string) {

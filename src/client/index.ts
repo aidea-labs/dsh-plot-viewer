@@ -7,20 +7,29 @@
 // @File   : client/index.ts
 
 // 吐槽下，DSH 的这个 rc 有点烦，API 一点都不稳定
+import { createElement, useSyncExternalStore } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 
 import type { Plot } from '../shared/plot.js'
-import { PLOTS_PATH, PLOT_EVENTS_PATH, PLOT_EVENT } from '../shared/protocol.js'
+import { plotSessionPath, PLOTS_RESOURCE, PLOT_EVENTS_RESOURCE, PLOT_EVENT } from '../shared/protocol.js'
 import { PlotViewer } from './PlotViewer.js'
 import plotViewerStyles from './PlotViewer.css'
 import { plotViewerMessages, plotViewerNamespace } from './i18n.js'
 import type { PlotViewerTranslate } from './i18n.js'
-import { createPlotStore } from './store.js'
+import { createPlotStore, type PlotStore } from './store.js'
 
 const plotViewerId = 'dsh-plot-viewer'
+const idleTimeoutMs = 10 * 60 * 1000  // 10 分钟
+const emptyStore = createPlotStore()
+
+type SessionPlots = {
+  store: PlotStore
+  disconnect: () => void
+  idleTimer?: ReturnType<typeof setTimeout>
+}
 
 export const name = 'plot-viewer-client'
 export const description = plotViewerMessages.en.guideDescription
@@ -33,7 +42,17 @@ export const inject = [
 ]
 
 export function apply(ctx: Context) {
-  const store = createPlotStore()
+  const sessions = new Map<string, SessionPlots>()
+  const storeListeners = new Set<() => void>()
+
+  function subscribeToStores(listener: () => void) {
+    storeListeners.add(listener)
+    return () => { storeListeners.delete(listener) }
+  }
+
+  function notifyStoreChange() {
+    for (const listener of storeListeners) listener()
+  }
   const t = ctx.locale.bind(plotViewerNamespace)
 
   ctx.effect(() => ctx.locale.register(plotViewerNamespace, plotViewerMessages))
@@ -68,8 +87,13 @@ export function apply(ctx: Context) {
         name: 'sidebar.right.pane.tab',
         key: plotViewerId,
         locale: plotViewerNamespace,
-        inject: () => ({ store })
-      }, PlotViewer)
+        inject: sessionId => ({
+          getStore: () => sessions.get(sessionId)?.store ?? emptyStore
+        })
+      }, ({ getStore, t }: { getStore: () => PlotStore; t: PlotViewerTranslate }) => {
+        const store = useSyncExternalStore(subscribeToStores, getStore)
+        return createElement(PlotViewer, { store, t })
+      })
     )
   )
 
@@ -84,51 +108,95 @@ export function apply(ctx: Context) {
   )
 
   ctx.effect(() => {
-    const controller = new AbortController()
+    const mounted = ctx.sidebarRight.mounted
+    let activeSessionId: ReturnType<typeof mounted.getSnapshot>
 
-    async function loadPlots() {
-      const response = await fetch(PLOTS_PATH, {
-        signal: controller.signal
-      })
+    function connect(sessionId: NonNullable<typeof activeSessionId>): SessionPlots {
+      const store = createPlotStore()
+      const events = new EventSource(plotSessionPath(sessionId, PLOT_EVENTS_RESOURCE))
+      let historyRequest: AbortController | undefined
+      let disconnected = false
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`)
-      }
+      events.onopen = async () => {
+        if (disconnected) return
+        historyRequest?.abort()
+        const controller = new AbortController()
+        historyRequest = controller
 
-      const plots: Plot[] = await response.json()
-
-      for (const plot of plots) {
-        store.add(plot, false)
-      }
-    }
-
-    const events = new EventSource(PLOT_EVENTS_PATH)
-
-    events.onopen = () => {
-      void loadPlots().catch(error => {
-        if (!controller.signal.aborted) {
-          console.error('[plot-viewer]', error)
-        }
-      })
-    }
-
-    events.addEventListener(PLOT_EVENT, event => {
-      const plot: Plot = JSON.parse(event.data)
-
-      store.add(plot)
-
-      if (ctx.sidebarRight.mounted.getSnapshot()) {
         try {
-          ctx.sidebarRight.openTab('plots')
+          const response = await fetch(plotSessionPath(sessionId, PLOTS_RESOURCE), { signal: controller.signal })
+          if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
+          const plots: Plot[] = await response.json()
+          if (!controller.signal.aborted) store.load(plots)
+        } catch (error) {
+          if (!controller.signal.aborted) console.error('[plot-viewer]', error)
+        }
+      }
+
+      events.addEventListener(PLOT_EVENT, event => {
+        if (disconnected) return
+
+        const active = mounted.getSnapshot() === sessionId
+        const plot: Plot = JSON.parse(event.data)
+        const added = store.add(plot, active)
+        if (!active || !added) return
+
+        try {
+          ctx.sidebarRight.openTabIn(sessionId, 'plots')
         } catch (error) {
           console.error('[plot-viewer] Cannot open panel', error)
         }
+      })
+
+      return {
+        store,
+        disconnect() {
+          disconnected = true
+          historyRequest?.abort()
+          events.close()
+        }
       }
-    })
+    }
+
+    function followSession() {
+      const nextSessionId = mounted.getSnapshot()
+      if (nextSessionId === activeSessionId) return
+
+      const previousSessionId = activeSessionId
+      const previous = previousSessionId && sessions.get(previousSessionId)
+      if (previous) {
+        previous.idleTimer = setTimeout(() => {
+          if (mounted.getSnapshot() === previousSessionId) return
+          previous.disconnect()
+          sessions.delete(previousSessionId)
+          notifyStoreChange()
+        }, idleTimeoutMs)
+      }
+
+      activeSessionId = nextSessionId
+      if (!nextSessionId) return
+
+      const next = sessions.get(nextSessionId)
+      if (next) {
+        clearTimeout(next.idleTimer)
+        next.idleTimer = undefined
+      } else {
+        sessions.set(nextSessionId, connect(nextSessionId))
+        notifyStoreChange()
+      }
+    }
+
+    const unsubscribe = mounted.subscribe(followSession)
+    followSession()
 
     return () => {
-      controller.abort()
-      events.close()
+      unsubscribe()
+      for (const session of sessions.values()) {
+        clearTimeout(session.idleTimer)
+        session.disconnect()
+      }
+      sessions.clear()
     }
   })
 }

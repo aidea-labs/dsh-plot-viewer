@@ -2,7 +2,7 @@
 // 
 // @Author : Song Tan
 // @Email  : sepinetam@gmail.com
-// @File   : plot_bridge/backend.py
+// @File   : host/runtime.ts
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { ShellExecSpec } from '@deepseek-ai/dsh-shell'
@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { accessSync, constants, mkdirSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { loadPrompt } from './prompt.js'
+import { isPlotSessionId, sessionPlotDirectory } from './storage.js'
 
 // 这里设计的是 python 的入口，
 const helperPath = fileURLToPath(
@@ -26,13 +27,8 @@ const defaultStataAdoPath = 'UPDATES;BASE;SITE;.;PERSONAL;PLUS;OLDPLACE'
 const matlabLauncherDir = fileURLToPath(new URL('../../matlab/bin/', import.meta.url))
 const matlabLauncher = resolve(matlabLauncherDir, 'matlab')
 
-// 图片输出路径，用 tmpDir，因为不是完全访问的话这个沙箱不让碰 ~/.dsh 目录
-// TODO: 后面试试电脑重启的话那些图还有没有了，好像这是我第一次用 tmpdir 来着
-export const plotDir = resolve(tmpdir(), 'dsh-plots')
-
-// 先把 matplotlib 的这个缓存放到 tmp 的目录里
-// TODO: 后续应该可以考虑通过沙箱的路径配置来放宽限制（吧），抽空看看怎么搞
 const mplConfigDir = resolve(tmpdir(), 'dsh-matplotlib')
+const executeOwner = Symbol('plot-viewer shell wrapper')
 
 function findMatlab(shellPath: string | undefined, workdir: string): string | undefined {
   const canLaunch = (path: string) => {
@@ -63,6 +59,16 @@ function findMatlab(shellPath: string | undefined, workdir: string): string | un
 }
 
 function injectEnv(spec: ShellExecSpec): ShellExecSpec {
+  const policy = spec.sandboxPolicy
+  if (!policy || !isPlotSessionId(policy.sessionId) || policy.mode === 'read-only') return spec
+
+  let directory: string
+  try {
+    directory = sessionPlotDirectory(policy.sessionId, true)
+  } catch (error) {
+    console.error('[plot-viewer] Cannot prepare plot storage', error)
+    return spec
+  }
   // 给这个注入 bridge 需要的 env，一个，感觉不是很优雅，后续看看有没有别的方案
   const stataSearchPath = spec.env?.S_ADO ?? process.env.S_ADO
   const shellPath = spec.env?.PATH ?? process.env.PATH
@@ -71,6 +77,12 @@ function injectEnv(spec: ShellExecSpec): ShellExecSpec {
     : undefined
   return {
     ...spec,
+    sandboxPolicy: policy.mode === 'workspace-write'
+      ? {
+          ...policy,
+          additionalWritableRoots: [...new Set([...(policy.additionalWritableRoots ?? []), directory])]
+        }
+      : policy,
     env: {
       ...spec.env,
 
@@ -91,13 +103,12 @@ function injectEnv(spec: ShellExecSpec): ShellExecSpec {
         PATH: [matlabLauncherDir, shellPath].filter(value => value !== undefined).join(delimiter),
         DSH_MATLAB_EXECUTABLE: matlab
       }),
-      DSH_PLOT_DIR: plotDir
+      DSH_PLOT_DIR: directory
     }
   }
 }
 
 export function setupRuntime(ctx: Context) {
-  mkdirSync(plotDir, { recursive: true })
   mkdirSync(mplConfigDir, { recursive: true })
 
   ctx.inject(['systemPrompt'], (child) => {
@@ -109,17 +120,21 @@ export function setupRuntime(ctx: Context) {
   })
 
   const shell = ctx.shell
-  const originalExecute = shell.execute
-
   ctx.effect(() => {
-    const patchedExecute: typeof shell.execute = (spec) => {
-      return originalExecute.call(shell, injectEnv(spec))
+    const originalExecute = shell.execute
+    const owner = {}
+    let active = true
+    const patchedExecute: typeof shell.execute = spec => {
+      return originalExecute.call(shell, active ? injectEnv(spec) : spec)
     }
 
+    // Cordis wraps methods on access, so comparing function references cannot identify our wrapper.
+    Object.defineProperty(patchedExecute, executeOwner, { value: owner })
     shell.execute = patchedExecute
 
     return () => {
-      if (shell.execute === patchedExecute) {
+      active = false
+      if (Reflect.get(shell.execute, executeOwner) === owner) {
         shell.execute = originalExecute
       }
     }

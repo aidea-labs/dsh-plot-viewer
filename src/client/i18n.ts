@@ -4,7 +4,7 @@ export const plotViewerNamespace = 'plotViewer'
 
 const en = {
   tabTitle: 'Plots',
-  guideDescription: 'View generated Matplotlib plots.',
+  guideDescription: 'View generated plots.',
   viewer: 'Plot viewer',
   imageControls: 'Image controls',
   zoom: 'Zoom',
@@ -26,7 +26,7 @@ const en = {
 
 const zh: typeof en = {
   tabTitle: '绘图',
-  guideDescription: '查看生成的 Matplotlib 图表。',
+  guideDescription: '查看生成的图表。',
   viewer: '图表查看器',
   imageControls: '图片控制',
   zoom: '缩放',

@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { open } from 'node:fs/promises'
 import { basename } from 'node:path'
 import ExifReader from 'exifreader'
 import type { Plot, PlotMetadata } from '../shared/plot.js'
@@ -13,7 +14,18 @@ import type { Plot, PlotMetadata } from '../shared/plot.js'
  * @throws 文件无法读取，或已有的时间戳无法解析。
  */
 export async function readPlot(path: string): Promise<Plot> {
-  const png = await readFile(path)
+  const file = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0))
+  let png: Buffer
+  try {
+    const stat = await file.stat()
+    if (!stat.isFile() || stat.nlink !== 1) throw new Error('Expected a regular PNG file')
+    png = await file.readFile()
+  } finally {
+    await file.close()
+  }
+  if (png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+    throw new Error('Invalid PNG signature')
+  }
   const metadata = readPngMetadata(png)
   const { timestamp } = metadata
 
