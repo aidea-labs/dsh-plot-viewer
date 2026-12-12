@@ -6,10 +6,14 @@ export function isPlotSessionId(value: string | null | undefined): value is stri
   return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
 }
 
+export function plotStorageRoot(): string {
+  return resolve(process.env.DSH_HOME || resolve(homedir(), '.dsh'), 'plot-viewer')
+}
+
 export function sessionPlotDirectory(sessionId: string, create = false): string {
   if (!isPlotSessionId(sessionId)) throw new Error('Invalid plot session ID')
 
-  const root = resolve(process.env.DSH_HOME || resolve(homedir(), '.dsh'), 'plot-viewer')
+  const root = plotStorageRoot()
   const directory = resolve(root, sessionId)
 
   const rootInfo = lstatSync(root, { throwIfNoEntry: false })

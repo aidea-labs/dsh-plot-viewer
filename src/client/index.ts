@@ -14,7 +14,10 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 
 import type { Plot } from '../shared/plot.js'
-import { plotSessionPath, PLOTS_RESOURCE, PLOT_EVENTS_RESOURCE, PLOT_EVENT } from '../shared/protocol.js'
+import {
+  plotPath, plotSessionPath, restorePlotPath, PLOTS_RESOURCE, PLOT_EVENTS_RESOURCE,
+  PLOT_EVENT, PLOT_REMOVED_EVENT, PLOT_RESTORED_EVENT, type PlotDeletion, type PlotRestoration
+} from '../shared/protocol.js'
 import { PlotViewer } from './PlotViewer.js'
 import plotViewerStyles from './PlotViewer.css'
 import { plotViewerMessages, plotViewerNamespace } from './i18n.js'
@@ -88,11 +91,29 @@ export function apply(ctx: Context) {
         key: plotViewerId,
         locale: plotViewerNamespace,
         inject: sessionId => ({
-          getStore: () => sessions.get(sessionId)?.store ?? emptyStore
+          sessionId,
+          getStore: () => sessions.get(sessionId)?.store ?? emptyStore,
+          deletePlot: async (id: string): Promise<PlotDeletion | null> => {
+            const response = await fetch(plotPath(sessionId, id), { method: 'DELETE' })
+            if (!response.ok) throw new Error(`HTTP ${response.status}`)
+            return response.json()
+          },
+          restorePlot: async (deletion: PlotDeletion): Promise<PlotRestoration | null> => {
+            const response = await fetch(restorePlotPath(sessionId, deletion), { method: 'POST' })
+            if (response.status === 409) return null
+            if (!response.ok) throw new Error(`HTTP ${response.status}`)
+            return response.json()
+          }
         })
-      }, ({ getStore, t }: { getStore: () => PlotStore; t: PlotViewerTranslate }) => {
+      }, ({ sessionId, getStore, deletePlot, restorePlot, t }: {
+        sessionId: string
+        getStore: () => PlotStore
+        deletePlot: (id: string) => Promise<PlotDeletion | null>
+        restorePlot: (deletion: PlotDeletion) => Promise<PlotRestoration | null>
+        t: PlotViewerTranslate
+      }) => {
         const store = useSyncExternalStore(subscribeToStores, getStore)
-        return createElement(PlotViewer, { store, t })
+        return createElement(PlotViewer, { key: sessionId, store, deletePlot, restorePlot, t })
       })
     )
   )
@@ -122,13 +143,14 @@ export function apply(ctx: Context) {
         historyRequest?.abort()
         const controller = new AbortController()
         historyRequest = controller
+        const loadHistory = store.beginHistoryLoad()
 
         try {
           const response = await fetch(plotSessionPath(sessionId, PLOTS_RESOURCE), { signal: controller.signal })
           if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
           const plots: Plot[] = await response.json()
-          if (!controller.signal.aborted) store.load(plots)
+          if (!controller.signal.aborted) loadHistory(plots)
         } catch (error) {
           if (!controller.signal.aborted) console.error('[plot-viewer]', error)
         }
@@ -147,6 +169,16 @@ export function apply(ctx: Context) {
         } catch (error) {
           console.error('[plot-viewer] Cannot open panel', error)
         }
+      })
+
+      events.addEventListener(PLOT_REMOVED_EVENT, event => {
+        if (disconnected) return
+        const deletion: PlotDeletion = JSON.parse(event.data)
+        store.close(deletion.plotId, deletion.sequence)
+      })
+
+      events.addEventListener(PLOT_RESTORED_EVENT, event => {
+        if (!disconnected) store.restore(JSON.parse(event.data))
       })
 
       return {
