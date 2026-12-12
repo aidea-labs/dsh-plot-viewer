@@ -43,8 +43,8 @@ A plot viewer plugin for DeepSeek Harness.
 - [x] `matlab -batch` (exports figures still open at the end of the batch as PNGs). 
 
 ## Roadmap
-- [ ] 增加 Session 之间的图片隔离
-- [ ] 优化 Viewer 捕获的图片存储
+- [x] 按会话隔离并保存图片
+- [ ] 改进图片自动清理与磁盘空间管理
 - [ ] 增加删除历史图片的功能
 - [ ] 支持动态可交互的图
 - [ ] 支持将图片插入上下文
