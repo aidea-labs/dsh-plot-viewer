@@ -1,6 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-connection'
-import type {} from '@deepseek-ai/dsh-host-webserver'
+import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 
 import {
   PLOT_API_PATH, PLOTS_RESOURCE, PLOT_EVENTS_RESOURCE, PLOT_EVENT,
@@ -15,7 +15,7 @@ export function setupServer(ctx: Context) {
   const clients = new Map<ServerResponse, { sessionId: string; closeWatcher: () => void }>()
   const deletions = createPlotDeletionQueue()
 
-  function authorize(req: IncomingMessage, res: ServerResponse): boolean {
+  function authorize(req: IncomingMessage, res: ServerResponse, peer: unknown): boolean {
     // 127.0.0.1 和 ::1 都指向运行 DSH 的这台电脑。
     // TODO: 反向代理保留外部域名时，取图可能返回 403，等到时候出现了再说吧
     const isLocalServer = ['127.0.0.1', '::1'].includes(ctx.webServer.host)
@@ -27,8 +27,18 @@ export function setupServer(ctx: Context) {
       return false
     }
 
-    // 让 DSH 检查请求带的凭据，例如桌面版自动附上的 Cookie。
-    const rejectionStatus = ctx.connection.requestRejection(req)
+    // DSH 0.3 admits the request before the route handler and supplies the authenticated peer.
+    if (peer != null) return true
+
+    // DSH 0.2 leaves credential checks to the route handler.
+    const connection = ctx.connection
+    if (!('requestRejection' in connection) || typeof connection.requestRejection !== 'function') {
+      res.writeHead(503)
+      res.end('Authentication unavailable')
+      return false
+    }
+
+    const rejectionStatus = connection.requestRejection(req)
     // 返回 undefined 表示 DSH 已经放行，取图接口可以继续发送图片。
     if (rejectionStatus === undefined) {
       return true
@@ -61,12 +71,14 @@ export function setupServer(ctx: Context) {
     }
   }
 
-  ctx.effect(() =>
-    ctx.webServer.register({
+  ctx.effect(() => {
+    const route = {
       kind: 'prefix',
       path: PLOT_API_PATH,
-      async handler(req, res) {
-        if (!authorize(req, res)) return
+      // Older WebServer versions ignore this field and do not pass a peer.
+      auth: 'required',
+      async handler(req, res, peer?: unknown) {
+        if (!authorize(req, res, peer)) return
 
         const url = new URL(req.url ?? '/', 'http://localhost')
         const [sessionId, resource, encodedPlotId, action, ...rest] = url.pathname.slice(PLOT_API_PATH.length + 1).split('/')
@@ -150,8 +162,9 @@ export function setupServer(ctx: Context) {
           handleError(res, error)
         }
       }
-    })
-  )
+    } satisfies WebRoute & { auth: 'required' }
+    return ctx.webServer.register(route)
+  })
 
   ctx.effect(() => {
     void deletions.resume().catch(error => console.error('[plot-viewer] Cannot resume pending plot deletions', error))
