@@ -247,7 +247,7 @@ export function PlotViewer({ store, deletePlot, restorePlot, t }: {
   const latestSequence = useRef(0)
   const [notices, setNotices] = useState<Notices>({})
   const [restoring, setRestoring] = useState<number>()
-  const [restoreError, setRestoreError] = useState<'undoPlotExpired' | 'undoPlotFailed'>()
+  const [restoreFailed, setRestoreFailed] = useState(false)
   const plots = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const selectedId = useSyncExternalStore(store.subscribe, store.getSelectedId)
   const selectedIndex = plots.findIndex(plot => plot.id === selectedId)
@@ -273,10 +273,10 @@ export function PlotViewer({ store, deletePlot, restorePlot, t }: {
   }, [notices.leaving])
 
   useEffect(() => {
-    if (!restoreError) return
-    const timer = setTimeout(() => setRestoreError(undefined), noticeErrorMs)
+    if (!restoreFailed) return
+    const timer = setTimeout(() => setRestoreFailed(false), noticeErrorMs)
     return () => clearTimeout(timer)
-  }, [restoreError])
+  }, [restoreFailed])
 
   async function close(plot: Plot, number: number) {
     const deletion = await deletePlot(plot.id)
@@ -284,7 +284,7 @@ export function PlotViewer({ store, deletePlot, restorePlot, t }: {
     if (!deletion || deletion.sequence <= latestSequence.current || deletion.undoUntil <= Date.now()) return
 
     latestSequence.current = deletion.sequence
-    setRestoreError(undefined)
+    setRestoreFailed(false)
     const notice = {
       deletion,
       number,
@@ -311,10 +311,10 @@ export function PlotViewer({ store, deletePlot, restorePlot, t }: {
     try {
       const restoration = await restorePlot(deletion)
       if (restoration) store.restore(restoration)
-      else if (latestSequence.current === deletion.sequence) setRestoreError('undoPlotExpired')
+      else if (latestSequence.current === deletion.sequence) setRestoreFailed(true)
     } catch (error) {
       console.error('[plot-viewer] Cannot restore plot', error)
-      if (latestSequence.current === deletion.sequence) setRestoreError('undoPlotFailed')
+      if (latestSequence.current === deletion.sequence) setRestoreFailed(true)
     } finally {
       setRestoring(sequence => sequence === deletion.sequence ? undefined : sequence)
       setNotices(state => state.current === notice ? { leaving: state.leaving } : state)
@@ -381,8 +381,8 @@ export function PlotViewer({ store, deletePlot, restorePlot, t }: {
             </div>
           )
         })}
-        {restoreError && !notices.current && (
-          <p className="plot-viewer__notice plot-viewer__notice--error" role="alert">{t(restoreError)}</p>
+        {restoreFailed && !notices.current && (
+          <p className="plot-viewer__notice plot-viewer__notice--error" role="alert">{t('undoPlotFailed')}</p>
         )}
       </div>
     </section>
