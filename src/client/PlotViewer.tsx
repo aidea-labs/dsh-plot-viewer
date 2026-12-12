@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ButtonHTMLAttributes, KeyboardEvent } from 'react'
-import { Download, ImageOff, Maximize, Minus, Plus } from 'lucide-react'
+import { Download, ImageOff, Maximize, Minus, Plus, X } from 'lucide-react'
 import type { Plot } from '../shared/plot.js'
 import type { PlotViewerTranslate } from './i18n.js'
 import type { PlotStore } from './store.js'
@@ -136,14 +136,18 @@ function PlotThumbnail({ plot }: { plot: Plot }) {
   )
 }
 
-function PlotHistory({ plots, selectedId, select, t }: {
+function PlotHistory({ plots, selectedId, select, close, deletePlot, t }: {
   plots: Plot[]
   selectedId: string
   select: PlotStore['select']
+  close: PlotStore['close']
+  deletePlot: (id: string) => Promise<void>
   t: PlotViewerTranslate
 }) {
   const rail = useRef<HTMLElement>(null)
   const selectedThumbnail = useRef<HTMLButtonElement>(null)
+  const pending = useRef(new Set<string>())
+  const [closeFailed, setCloseFailed] = useState(false)
 
   useEffect(() => {
     const container = rail.current
@@ -164,11 +168,33 @@ function PlotHistory({ plots, selectedId, select, t }: {
     if (!next) return
 
     select(next.id)
-    rail.current?.querySelectorAll('button')[nextIndex]?.focus()
+    rail.current?.querySelectorAll<HTMLButtonElement>('.plot-viewer__thumbnail')[nextIndex]?.focus()
+  }
+
+  async function closePlot(button: HTMLButtonElement, plotId: string, index: number) {
+    if (pending.current.has(plotId)) return
+    pending.current.add(plotId)
+    setCloseFailed(false)
+    if (button === button.ownerDocument.activeElement) {
+      const thumbnails = rail.current?.querySelectorAll<HTMLButtonElement>('.plot-viewer__thumbnail')
+      const neighbor = thumbnails?.[index + 1] ?? thumbnails?.[index - 1]
+      if (neighbor) neighbor.focus()
+      else rail.current?.parentElement?.focus()
+    }
+    try {
+      await deletePlot(plotId)
+      close(plotId)
+    } catch (error) {
+      console.error('[plot-viewer] Cannot close plot', error)
+      setCloseFailed(true)
+    } finally {
+      pending.current.delete(plotId)
+    }
   }
 
   return (
     <aside ref={rail} className="plot-viewer__rail" aria-label={t('thumbnails')}>
+      {closeFailed && <p className="plot-viewer__close-error" role="alert">{t('closePlotFailed')}</p>}
       <ul className="plot-viewer__thumbnails">
         {plots.map((plot, index) => {
           const selected = plot.id === selectedId
@@ -176,8 +202,9 @@ function PlotHistory({ plots, selectedId, select, t }: {
           const title = plot.metadata?.title
           const tooltip = title ? t('plotWithTitle', { number, title }) : t('plot', { number })
           const label = title ? t('showPlotWithTitle', { number, title }) : t('showPlot', { number })
+          const closeLabel = t('closePlot', { number })
           return (
-            <li key={plot.id}>
+            <li className="plot-viewer__thumbnail-card" key={plot.id}>
               <button
                 ref={selected ? selectedThumbnail : null}
                 type="button"
@@ -191,6 +218,13 @@ function PlotHistory({ plots, selectedId, select, t }: {
                 <span className="plot-viewer__thumbnail-number" aria-hidden="true">{number}</span>
                 <PlotThumbnail plot={plot} />
               </button>
+              <ToolButton
+                className="plot-viewer__tool plot-viewer__close"
+                label={closeLabel}
+                onClick={event => closePlot(event.currentTarget, plot.id, index)}
+              >
+                <X size={14} aria-hidden="true" />
+              </ToolButton>
             </li>
           )
         })}
@@ -199,7 +233,11 @@ function PlotHistory({ plots, selectedId, select, t }: {
   )
 }
 
-export function PlotViewer({ store, t }: { store: PlotStore; t: PlotViewerTranslate }) {
+export function PlotViewer({ store, deletePlot, t }: {
+  store: PlotStore
+  deletePlot: (id: string) => Promise<void>
+  t: PlotViewerTranslate
+}) {
   const plots = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const selectedId = useSyncExternalStore(store.subscribe, store.getSelectedId)
   const selectedIndex = plots.findIndex(plot => plot.id === selectedId)
@@ -207,11 +245,11 @@ export function PlotViewer({ store, t }: { store: PlotStore; t: PlotViewerTransl
   const plot = plots[index]
 
   return (
-    <section className="plot-viewer" aria-label={t('viewer')}>
+    <section className="plot-viewer" aria-label={t('viewer')} tabIndex={-1}>
       {plot ? (
         <>
           <PlotImage key={plot.id} plot={plot} number={index + 1} t={t} />
-          {plots.length > 1 && <PlotHistory plots={plots} selectedId={plot.id} select={store.select} t={t} />}
+          <PlotHistory plots={plots} selectedId={plot.id} select={store.select} close={store.close} deletePlot={deletePlot} t={t} />
         </>
       ) : (
         <p className="plot-viewer__empty" role="status">{t('noPlots')}</p>

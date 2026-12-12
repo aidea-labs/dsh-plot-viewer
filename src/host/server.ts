@@ -2,13 +2,15 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 
-import { PLOT_API_PATH, PLOTS_RESOURCE, PLOT_EVENTS_RESOURCE, PLOT_EVENT } from '../shared/protocol.js'
+import { PLOT_API_PATH, PLOTS_RESOURCE, PLOT_EVENTS_RESOURCE, PLOT_EVENT, PLOT_REMOVED_EVENT } from '../shared/protocol.js'
 import { isPlotSessionId, sessionPlotDirectory } from './storage.js'
+import { createPlotDeletionQueue, isPlotId } from './deletion.js'
 import { listPlots, watchPlots } from './watcher.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 export function setupServer(ctx: Context) {
-  const clients = new Map<ServerResponse, () => void>()
+  const clients = new Map<ServerResponse, { sessionId: string; closeWatcher: () => void }>()
+  const deletions = createPlotDeletionQueue()
 
   function authorize(req: IncomingMessage, res: ServerResponse): boolean {
     // 127.0.0.1 和 ::1 都指向运行 DSH 的这台电脑。
@@ -49,8 +51,9 @@ export function setupServer(ctx: Context) {
         if (!authorize(req, res)) return
 
         const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
-        const [sessionId, resource, ...rest] = pathname.slice(PLOT_API_PATH.length + 1).split('/')
-        if (rest.length || (resource !== PLOTS_RESOURCE && resource !== PLOT_EVENTS_RESOURCE)) {
+        const [sessionId, resource, encodedPlotId, ...rest] = pathname.slice(PLOT_API_PATH.length + 1).split('/')
+        if (rest.length || (resource !== PLOTS_RESOURCE && resource !== PLOT_EVENTS_RESOURCE) ||
+            (resource === PLOT_EVENTS_RESOURCE && encodedPlotId !== undefined)) {
           res.writeHead(404)
           res.end('Not Found')
           return
@@ -61,7 +64,36 @@ export function setupServer(ctx: Context) {
           return
         }
 
+        const method = encodedPlotId === undefined ? 'GET' : 'DELETE'
+        if (req.method !== method) {
+          res.writeHead(405, { Allow: method })
+          res.end('Method Not Allowed')
+          return
+        }
+
         try {
+          if (encodedPlotId !== undefined) {
+            let plotId: string
+            try {
+              plotId = decodeURIComponent(encodedPlotId)
+            } catch {
+              plotId = ''
+            }
+            if (!isPlotId(plotId)) {
+              res.writeHead(400)
+              res.end('Expected a valid plot ID')
+              return
+            }
+            deletions.enqueue(sessionId, plotId)
+            res.writeHead(202)
+            res.end()
+            const event = `event: ${PLOT_REMOVED_EVENT}\ndata: ${JSON.stringify(plotId)}\n\n`
+            for (const [client, subscription] of clients) {
+              if (subscription.sessionId === sessionId && client.headersSent) client.write(event)
+            }
+            return
+          }
+
           if (resource === PLOTS_RESOURCE) {
             const plots = await listPlots(sessionPlotDirectory(sessionId))
             res.writeHead(200, {
@@ -77,7 +109,7 @@ export function setupServer(ctx: Context) {
               res.write(`event: ${PLOT_EVENT}\ndata: ${JSON.stringify(plot)}\n\n`)
             }
           })
-          clients.set(res, watcher.close)
+          clients.set(res, { sessionId, closeWatcher: watcher.close })
           res.once('close', () => {
             watcher.close()
             clients.delete(res)
@@ -100,6 +132,7 @@ export function setupServer(ctx: Context) {
   )
 
   ctx.effect(() => {
+    void deletions.resume().catch(error => console.error('[plot-viewer] Cannot resume pending plot deletions', error))
     const heartbeat = setInterval(() => {
       for (const client of clients.keys()) {
         if (client.headersSent) client.write(': heartbeat\n\n')
@@ -108,7 +141,8 @@ export function setupServer(ctx: Context) {
 
     return () => {
       clearInterval(heartbeat)
-      for (const [client, closeWatcher] of clients) {
+      deletions.stop()
+      for (const [client, { closeWatcher }] of clients) {
         closeWatcher()
         client.end()
       }

@@ -14,7 +14,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 
 import type { Plot } from '../shared/plot.js'
-import { plotSessionPath, PLOTS_RESOURCE, PLOT_EVENTS_RESOURCE, PLOT_EVENT } from '../shared/protocol.js'
+import { plotPath, plotSessionPath, PLOTS_RESOURCE, PLOT_EVENTS_RESOURCE, PLOT_EVENT, PLOT_REMOVED_EVENT } from '../shared/protocol.js'
 import { PlotViewer } from './PlotViewer.js'
 import plotViewerStyles from './PlotViewer.css'
 import { plotViewerMessages, plotViewerNamespace } from './i18n.js'
@@ -88,11 +88,19 @@ export function apply(ctx: Context) {
         key: plotViewerId,
         locale: plotViewerNamespace,
         inject: sessionId => ({
-          getStore: () => sessions.get(sessionId)?.store ?? emptyStore
+          getStore: () => sessions.get(sessionId)?.store ?? emptyStore,
+          deletePlot: async (id: string) => {
+            const response = await fetch(plotPath(sessionId, id), { method: 'DELETE' })
+            if (!response.ok) throw new Error(`HTTP ${response.status}`)
+          }
         })
-      }, ({ getStore, t }: { getStore: () => PlotStore; t: PlotViewerTranslate }) => {
+      }, ({ getStore, deletePlot, t }: {
+        getStore: () => PlotStore
+        deletePlot: (id: string) => Promise<void>
+        t: PlotViewerTranslate
+      }) => {
         const store = useSyncExternalStore(subscribeToStores, getStore)
-        return createElement(PlotViewer, { store, t })
+        return createElement(PlotViewer, { store, deletePlot, t })
       })
     )
   )
@@ -122,13 +130,14 @@ export function apply(ctx: Context) {
         historyRequest?.abort()
         const controller = new AbortController()
         historyRequest = controller
+        const previousIds = new Set(store.getSnapshot().map(plot => plot.id))
 
         try {
           const response = await fetch(plotSessionPath(sessionId, PLOTS_RESOURCE), { signal: controller.signal })
           if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
           const plots: Plot[] = await response.json()
-          if (!controller.signal.aborted) store.load(plots)
+          if (!controller.signal.aborted) store.load(plots, previousIds)
         } catch (error) {
           if (!controller.signal.aborted) console.error('[plot-viewer]', error)
         }
@@ -147,6 +156,10 @@ export function apply(ctx: Context) {
         } catch (error) {
           console.error('[plot-viewer] Cannot open panel', error)
         }
+      })
+
+      events.addEventListener(PLOT_REMOVED_EVENT, event => {
+        if (!disconnected) store.close(JSON.parse(event.data))
       })
 
       return {

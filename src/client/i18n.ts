@@ -21,6 +21,8 @@ const en = {
   plotWithTitle: 'Plot {number}: {title}',
   showPlot: 'Show plot {number}',
   showPlotWithTitle: 'Show plot {number}: {title}',
+  closePlot: 'Close plot {number}',
+  closePlotFailed: 'Could not close the plot. Try again.',
   noPlots: 'No plots available.'
 }
 
@@ -43,6 +45,8 @@ const zh: typeof en = {
   plotWithTitle: '图 {number}：{title}',
   showPlot: '查看图 {number}',
   showPlotWithTitle: '查看图 {number}：{title}',
+  closePlot: '关闭图 {number}',
+  closePlotFailed: '关闭失败，请重试。',
   noPlots: '暂无图表。'
 }
 
