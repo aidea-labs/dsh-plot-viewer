@@ -171,17 +171,14 @@ function PlotHistory({ plots, selectedId, select, close, t }: {
     rail.current?.querySelectorAll<HTMLButtonElement>('.plot-viewer__thumbnail')[nextIndex]?.focus()
   }
 
-  async function closePlot(button: HTMLButtonElement, plot: Plot, index: number) {
+  async function closePlot(plot: Plot, index: number) {
     const plotId = plot.id
     if (pending.current.has(plotId)) return
     pending.current.add(plotId)
     setCloseFailed(false)
-    if (button === button.ownerDocument.activeElement) {
-      const thumbnails = rail.current?.querySelectorAll<HTMLButtonElement>('.plot-viewer__thumbnail')
-      const neighbor = thumbnails?.[index + 1] ?? thumbnails?.[index - 1]
-      if (neighbor) neighbor.focus()
-      else rail.current?.parentElement?.focus()
-    }
+    const thumbnails = rail.current?.querySelectorAll<HTMLButtonElement>('.plot-viewer__thumbnail')
+    const focusTarget = thumbnails?.[index + 1] ?? thumbnails?.[index - 1] ?? rail.current?.parentElement
+    focusTarget?.focus({ preventScroll: true })
     try {
       await close(plot, index + 1)
     } catch (error) {
@@ -221,7 +218,7 @@ function PlotHistory({ plots, selectedId, select, close, t }: {
               <ToolButton
                 className="plot-viewer__tool plot-viewer__close"
                 label={closeLabel}
-                onClick={event => closePlot(event.currentTarget, plot, index)}
+                onClick={() => void closePlot(plot, index)}
               >
                 <X size={14} aria-hidden="true" />
               </ToolButton>
@@ -262,7 +259,8 @@ export function PlotViewer({ store, deletePlot, restorePlot, t }: {
     if (!current) return
     const timer = setTimeout(() => {
       const element = viewer.current
-      if (element?.ownerDocument.activeElement?.closest('.plot-viewer__notice')) element.focus()
+      const focused = element?.ownerDocument.activeElement
+      if (element?.contains(focused ?? null) && focused?.closest('.plot-viewer__notice')) element.focus()
       setNotices(state => state.current === current ? { leaving: state.leaving } : state)
     }, Math.max(0, current.deletion.undoUntil - Date.now()))
     return () => clearTimeout(timer)
@@ -296,10 +294,19 @@ export function PlotViewer({ store, deletePlot, restorePlot, t }: {
     setNotices(state => ({ current: notice, leaving: state.current }))
   }
 
-  async function undo(notice: CloseNotice, button: HTMLButtonElement) {
+  function canUndo(notice: CloseNotice) {
     const { deletion } = notice
-    if (restoring === deletion.sequence || latestSequence.current !== deletion.sequence || Date.now() >= deletion.undoUntil) return
-    if (button === button.ownerDocument.activeElement) viewer.current?.focus()
+    return restoring !== deletion.sequence
+      && latestSequence.current === deletion.sequence
+      && Date.now() < deletion.undoUntil
+  }
+
+  async function undo(notice: CloseNotice) {
+    if (!canUndo(notice)) return
+    const { deletion } = notice
+    const element = viewer.current
+    const focused = element?.ownerDocument.activeElement
+    if (element?.contains(focused ?? null) && focused?.matches('.plot-viewer__undo')) element.focus()
     setRestoring(deletion.sequence)
     try {
       const restoration = await restorePlot(deletion)
@@ -314,8 +321,27 @@ export function PlotViewer({ store, deletePlot, restorePlot, t }: {
     }
   }
 
+  function handleUndoShortcut(event: KeyboardEvent<HTMLElement>) {
+    const notice = notices.current
+    if (!notice || !canUndo(notice) || event.defaultPrevented || event.repeat || event.nativeEvent.isComposing) return
+    if (event.key.toLowerCase() !== 'z' || event.altKey || event.shiftKey) return
+
+    const panel = event.currentTarget
+    const document = panel.ownerDocument
+    const focused = document.activeElement
+    if (!focused || !panel.contains(focused) || focused.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return
+
+    const device = document.documentElement.dataset.platform ?? document.defaultView?.navigator.platform ?? ''
+    const isMac = /mac|darwin|iphone|ipad/i.test(device)
+    if (!(isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) return
+
+    event.preventDefault()
+    event.stopPropagation()
+    void undo(notice)
+  }
+
   return (
-    <section ref={viewer} className="plot-viewer" aria-label={t('viewer')} tabIndex={-1}>
+    <section ref={viewer} className="plot-viewer" aria-label={t('viewer')} tabIndex={-1} onKeyDown={handleUndoShortcut}>
       {plot ? (
         <>
           <PlotImage key={plot.id} plot={plot} number={index + 1} t={t} />
@@ -348,7 +374,7 @@ export function PlotViewer({ store, deletePlot, restorePlot, t }: {
                 type="button"
                 className="plot-viewer__undo"
                 disabled={leaving || restoring === deletion.sequence}
-                onClick={event => void undo(notice, event.currentTarget)}
+                onClick={() => void undo(notice)}
               >
                 {t('undoPlot')}
               </button>

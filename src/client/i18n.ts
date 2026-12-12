@@ -25,7 +25,6 @@ const en = {
   closePlotFailed: 'Could not close the plot. Try again.',
   plotClosed: 'Closed {plot}',
   undoPlot: 'Undo',
-  undoPlotExpired: 'This plot can no longer be restored.',
   undoPlotFailed: 'Could not restore the plot.',
   noPlots: 'No plots available.'
 }
@@ -53,7 +52,6 @@ const zh: typeof en = {
   closePlotFailed: '关闭失败，请重试。',
   plotClosed: '已关闭{plot}',
   undoPlot: '撤销',
-  undoPlotExpired: '这张图已无法撤销关闭。',
   undoPlotFailed: '恢复图片失败。',
   noPlots: '暂无图表。'
 }
