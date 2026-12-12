@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.2.0...v1.3.0) (2026-12-12)
+
+
+### Features
+
+* **viewer:** follow DSH light and dark themes ([0e58925](https://github.com/aidea-labs/dsh-plot-viewer/commit/0e58925ef7a16c51e14ed2557c4c586466d352b4))
+* **viewer:** persist plots per session ([ec058b7](https://github.com/aidea-labs/dsh-plot-viewer/commit/ec058b7f05ee9e89d2827d8dac1822c8bac7c933))
+
+
+### Bug Fixes
+
+* **runtime:** remove stale shell wrapper on plugin reload ([fe40234](https://github.com/aidea-labs/dsh-plot-viewer/commit/fe40234226c1b1a39beefb1af8c13f7abbc28f39))
+
 ## [1.2.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.1.1...v1.2.0) (2026-12-10)
 
 
