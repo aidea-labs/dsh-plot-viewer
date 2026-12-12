@@ -158,6 +158,94 @@
   font-size: 13px;
 }
 
+.plot-viewer__notice-slot {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 58px;
+  inset-inline: 0;
+  width: min(368px, calc(100% - 28px));
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.plot-viewer__notice {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 44px;
+  margin: 0;
+  padding: 5px 7px 5px 14px;
+  border: 1px solid var(--plot-viewer-divider);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base, #fff);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 10%);
+  font-size: 13px;
+  animation:
+    plot-viewer-notice-enter 220ms ease-out both,
+    plot-viewer-notice-fade var(--plot-viewer-notice-fade) linear var(--plot-viewer-notice-hold) forwards;
+}
+
+.plot-viewer__notice--leaving {
+  position: absolute;
+  inset: 0 0 auto;
+  animation: plot-viewer-notice-leave var(--plot-viewer-notice-slide) ease-in both;
+}
+
+.plot-viewer__notice--error {
+  animation: none;
+}
+
+.plot-viewer__notice-message {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plot-viewer__undo {
+  flex: none;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--plot-viewer-divider);
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.plot-viewer__undo:enabled:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.plot-viewer__undo:disabled { pointer-events: none; }
+.plot-viewer__undo:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--plot-viewer-accent));
+  outline-offset: 1px;
+}
+
+@keyframes plot-viewer-notice-enter {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes plot-viewer-notice-leave {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-23px); }
+}
+
+@keyframes plot-viewer-notice-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plot-viewer__notice { animation: none; }
+  .plot-viewer__notice--leaving { display: none; }
+}
+
 .plot-viewer__rail {
   flex: none;
   width: 100px;

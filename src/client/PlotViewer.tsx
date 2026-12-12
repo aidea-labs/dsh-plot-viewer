@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { ButtonHTMLAttributes, KeyboardEvent } from 'react'
+import type { ButtonHTMLAttributes, CSSProperties, KeyboardEvent } from 'react'
 import { Download, ImageOff, Maximize, Minus, Plus, X } from 'lucide-react'
 import type { Plot } from '../shared/plot.js'
 import type { PlotViewerTranslate } from './i18n.js'
 import type { PlotStore } from './store.js'
+import type { PlotDeletion, PlotRestoration } from '../shared/protocol.js'
 
 // 图的四周保留 16px
 const canvasPadding = 16
@@ -136,12 +137,11 @@ function PlotThumbnail({ plot }: { plot: Plot }) {
   )
 }
 
-function PlotHistory({ plots, selectedId, select, close, deletePlot, t }: {
+function PlotHistory({ plots, selectedId, select, close, t }: {
   plots: Plot[]
   selectedId: string
   select: PlotStore['select']
-  close: PlotStore['close']
-  deletePlot: (id: string) => Promise<void>
+  close: (plot: Plot, number: number) => Promise<void>
   t: PlotViewerTranslate
 }) {
   const rail = useRef<HTMLElement>(null)
@@ -171,7 +171,8 @@ function PlotHistory({ plots, selectedId, select, close, deletePlot, t }: {
     rail.current?.querySelectorAll<HTMLButtonElement>('.plot-viewer__thumbnail')[nextIndex]?.focus()
   }
 
-  async function closePlot(button: HTMLButtonElement, plotId: string, index: number) {
+  async function closePlot(button: HTMLButtonElement, plot: Plot, index: number) {
+    const plotId = plot.id
     if (pending.current.has(plotId)) return
     pending.current.add(plotId)
     setCloseFailed(false)
@@ -182,8 +183,7 @@ function PlotHistory({ plots, selectedId, select, close, deletePlot, t }: {
       else rail.current?.parentElement?.focus()
     }
     try {
-      await deletePlot(plotId)
-      close(plotId)
+      await close(plot, index + 1)
     } catch (error) {
       console.error('[plot-viewer] Cannot close plot', error)
       setCloseFailed(true)
@@ -221,7 +221,7 @@ function PlotHistory({ plots, selectedId, select, close, deletePlot, t }: {
               <ToolButton
                 className="plot-viewer__tool plot-viewer__close"
                 label={closeLabel}
-                onClick={event => closePlot(event.currentTarget, plot.id, index)}
+                onClick={event => closePlot(event.currentTarget, plot, index)}
               >
                 <X size={14} aria-hidden="true" />
               </ToolButton>
@@ -233,27 +233,132 @@ function PlotHistory({ plots, selectedId, select, close, deletePlot, t }: {
   )
 }
 
-export function PlotViewer({ store, deletePlot, t }: {
+type CloseNotice = { deletion: PlotDeletion; number: number; title?: string; holdMs: number }
+type Notices = { current?: CloseNotice; leaving?: CloseNotice }
+
+const noticeFadeMs = 1_000
+const noticeSlideMs = 240
+const noticeErrorMs = 5_000
+
+export function PlotViewer({ store, deletePlot, restorePlot, t }: {
   store: PlotStore
-  deletePlot: (id: string) => Promise<void>
+  deletePlot: (id: string) => Promise<PlotDeletion | null>
+  restorePlot: (deletion: PlotDeletion) => Promise<PlotRestoration | null>
   t: PlotViewerTranslate
 }) {
+  const viewer = useRef<HTMLElement>(null)
+  const latestSequence = useRef(0)
+  const [notices, setNotices] = useState<Notices>({})
+  const [restoring, setRestoring] = useState<number>()
+  const [restoreError, setRestoreError] = useState<'undoPlotExpired' | 'undoPlotFailed'>()
   const plots = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const selectedId = useSyncExternalStore(store.subscribe, store.getSelectedId)
   const selectedIndex = plots.findIndex(plot => plot.id === selectedId)
   const index = selectedIndex >= 0 ? selectedIndex : plots.length - 1
   const plot = plots[index]
 
+  useEffect(() => {
+    const current = notices.current
+    if (!current) return
+    const timer = setTimeout(() => {
+      const element = viewer.current
+      if (element?.ownerDocument.activeElement?.closest('.plot-viewer__notice')) element.focus()
+      setNotices(state => state.current === current ? { leaving: state.leaving } : state)
+    }, Math.max(0, current.deletion.undoUntil - Date.now()))
+    return () => clearTimeout(timer)
+  }, [notices.current])
+
+  useEffect(() => {
+    if (!notices.leaving) return
+    const timer = setTimeout(() => setNotices(state => ({ current: state.current })), noticeSlideMs)
+    return () => clearTimeout(timer)
+  }, [notices.leaving])
+
+  useEffect(() => {
+    if (!restoreError) return
+    const timer = setTimeout(() => setRestoreError(undefined), noticeErrorMs)
+    return () => clearTimeout(timer)
+  }, [restoreError])
+
+  async function close(plot: Plot, number: number) {
+    const deletion = await deletePlot(plot.id)
+    store.close(plot.id, deletion?.sequence)
+    if (!deletion || deletion.sequence <= latestSequence.current || deletion.undoUntil <= Date.now()) return
+
+    latestSequence.current = deletion.sequence
+    setRestoreError(undefined)
+    const notice = {
+      deletion,
+      number,
+      title: plot.metadata?.title,
+      holdMs: Math.max(0, deletion.undoUntil - Date.now() - noticeFadeMs)
+    }
+    setNotices(state => ({ current: notice, leaving: state.current }))
+  }
+
+  async function undo(notice: CloseNotice, button: HTMLButtonElement) {
+    const { deletion } = notice
+    if (restoring === deletion.sequence || latestSequence.current !== deletion.sequence || Date.now() >= deletion.undoUntil) return
+    if (button === button.ownerDocument.activeElement) viewer.current?.focus()
+    setRestoring(deletion.sequence)
+    try {
+      const restoration = await restorePlot(deletion)
+      if (restoration) store.restore(restoration)
+      else if (latestSequence.current === deletion.sequence) setRestoreError('undoPlotExpired')
+    } catch (error) {
+      console.error('[plot-viewer] Cannot restore plot', error)
+      if (latestSequence.current === deletion.sequence) setRestoreError('undoPlotFailed')
+    } finally {
+      setRestoring(sequence => sequence === deletion.sequence ? undefined : sequence)
+      setNotices(state => state.current === notice ? { leaving: state.leaving } : state)
+    }
+  }
+
   return (
-    <section className="plot-viewer" aria-label={t('viewer')} tabIndex={-1}>
+    <section ref={viewer} className="plot-viewer" aria-label={t('viewer')} tabIndex={-1}>
       {plot ? (
         <>
           <PlotImage key={plot.id} plot={plot} number={index + 1} t={t} />
-          <PlotHistory plots={plots} selectedId={plot.id} select={store.select} close={store.close} deletePlot={deletePlot} t={t} />
+          <PlotHistory plots={plots} selectedId={plot.id} select={store.select} close={close} t={t} />
         </>
       ) : (
         <p className="plot-viewer__empty" role="status">{t('noPlots')}</p>
       )}
+      <div className="plot-viewer__notice-slot">
+        {[notices.leaving, notices.current].map(notice => {
+          if (!notice) return null
+          const { deletion, number, title } = notice
+          const leaving = notice === notices.leaving
+          const plotLabel = title ? t('plotWithTitle', { number, title }) : t('plot', { number })
+          const message = t('plotClosed', { plot: plotLabel })
+          const style = {
+            '--plot-viewer-notice-hold': `${notice.holdMs}ms`,
+            '--plot-viewer-notice-fade': `${noticeFadeMs}ms`,
+            '--plot-viewer-notice-slide': `${noticeSlideMs}ms`
+          } as CSSProperties
+          return (
+            <div
+              key={deletion.ticket}
+              className={leaving ? 'plot-viewer__notice plot-viewer__notice--leaving' : 'plot-viewer__notice'}
+              aria-hidden={leaving || undefined}
+              style={style}
+            >
+              <span className="plot-viewer__notice-message" role={leaving ? undefined : 'status'} title={message}>{message}</span>
+              <button
+                type="button"
+                className="plot-viewer__undo"
+                disabled={leaving || restoring === deletion.sequence}
+                onClick={event => void undo(notice, event.currentTarget)}
+              >
+                {t('undoPlot')}
+              </button>
+            </div>
+          )
+        })}
+        {restoreError && !notices.current && (
+          <p className="plot-viewer__notice plot-viewer__notice--error" role="alert">{t(restoreError)}</p>
+        )}
+      </div>
     </section>
   )
 }

@@ -1,6 +1,8 @@
 import { lstatSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmdirSync, unlinkSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
+import { undoPlotWindowMs, type PlotDeletion, type PlotRestoration } from '../shared/protocol.js'
+import { readPlot } from './image.js'
 import { isPlotSessionId, plotStorageRoot, sessionPlotDirectory } from './storage.js'
 
 const gracePeriodMs = 10_000
@@ -20,6 +22,8 @@ function pendingPath(sessionId: string): string {
 
 export function createPlotDeletionQueue() {
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
+  const latest = new Map<string, PlotDeletion>()
+  let sequence = 0
   let stopped = false
 
   function schedule(sessionId: string, ticket: string, deadline: number, retryDelay = 0) {
@@ -33,6 +37,7 @@ export function createPlotDeletionQueue() {
         schedule(sessionId, ticket, deadline)
         return
       }
+      if (latest.get(sessionId)?.ticket === ticket) latest.delete(sessionId)
 
       try {
         const directory = join(pendingPath(sessionId), ticket)
@@ -52,27 +57,59 @@ export function createPlotDeletionQueue() {
   }
 
   return {
-    enqueue(sessionId: string, plotId: string) {
+    enqueue(sessionId: string, plotId: string): PlotDeletion | null {
       if (!isPlotId(plotId)) throw new Error('Invalid plot ID')
       const filename = plotId + '.png'
       const source = join(sessionPlotDirectory(sessionId), filename)
       const info = lstatSync(source, { throwIfNoEntry: false })
-      if (!info) return
+      if (!info) {
+        const previous = latest.get(sessionId)
+        return previous?.plotId === plotId ? previous : null
+      }
       if (!info.isFile() || info.nlink !== 1) throw new Error('Expected a regular plot file')
 
       const pending = pendingPath(sessionId)
       mkdirSync(pending, { recursive: true, mode: 0o700 })
-      const deadline = Date.now() + gracePeriodMs
+      const now = Date.now()
+      const deadline = now + gracePeriodMs
       // Each ticket keeps the original filename and persists the deadline across restarts.
       const directory = mkdtempSync(join(pending, deadline + '-'))
       try {
         renameSync(source, join(directory, filename))
       } catch (error) {
         rmdirSync(directory)
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
         throw error
       }
-      schedule(sessionId, directory.slice(pending.length + 1), deadline)
+      sequence = Math.max(now, sequence + 1)
+      const deletion = { plotId, ticket: basename(directory), sequence, undoUntil: now + undoPlotWindowMs }
+      latest.set(sessionId, deletion)
+      schedule(sessionId, deletion.ticket, deadline)
+      return deletion
+    },
+
+    async restore(sessionId: string, plotId: string, ticket: string | null): Promise<PlotRestoration | null> {
+      const deletion = latest.get(sessionId)
+      if (!deletion || deletion.plotId !== plotId || deletion.ticket !== ticket || Date.now() >= deletion.undoUntil) return null
+
+      const directory = join(pendingPath(sessionId), ticket)
+      if (!lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()) return null
+      const filename = plotId + '.png'
+      const source = join(directory, filename)
+      const destination = join(sessionPlotDirectory(sessionId), filename)
+
+      try {
+        const plot = await readPlot(source)
+        // Reading the file yields to other requests. Recheck before moving it back.
+        if (latest.get(sessionId) !== deletion || lstatSync(destination, { throwIfNoEntry: false })) return null
+        if (!lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()) return null
+        renameSync(source, destination)
+        latest.delete(sessionId)
+        return { plot: { ...plot, path: destination }, sequence: deletion.sequence }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+        throw error
+      }
     },
 
     async resume() {
@@ -98,6 +135,7 @@ export function createPlotDeletionQueue() {
       stopped = true
       for (const timer of timers.values()) clearTimeout(timer)
       timers.clear()
+      latest.clear()
     }
   }
 }
