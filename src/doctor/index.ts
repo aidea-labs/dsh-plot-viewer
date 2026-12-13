@@ -1,6 +1,8 @@
 import { spawnSync } from 'node:child_process'
+import { basename, extname } from 'node:path'
 import { findExecutable, findMatlab } from '../shared/executables.js'
 
+const probeTimeoutMs = 5_000
 const pythonPackages = ['Matplotlib', 'seaborn', 'pandas']
 
 const pythonProbe = `
@@ -17,6 +19,14 @@ def package_version(name):
 print(json.dumps([sys.executable, [package_version(name) for name in sys.argv[1:]]]))
 `
 
+const ggplot2Probe = `
+if (length(find.package("ggplot2", quiet = TRUE))) {
+  cat(as.character(utils::packageVersion("ggplot2")), "\\n", sep = "")
+} else {
+  cat("Not installed\\n")
+}
+`
+
 type PythonCheck =
   | { executable: string; versions: string[] }
   | { error?: string }
@@ -24,7 +34,7 @@ type PythonCheck =
 function checkPython(): PythonCheck {
   let error: string | undefined
   for (const command of ['python3', 'python']) {
-    const result = spawnSync(command, ['-c', pythonProbe, ...pythonPackages], { encoding: 'utf8', timeout: 5_000 })
+    const result = spawnSync(command, ['-c', pythonProbe, ...pythonPackages], { encoding: 'utf8', timeout: probeTimeoutMs })
     const code = (result.error as NodeJS.ErrnoException | undefined)?.code
     if (code === 'ENOENT' || code === 'EACCES') continue
 
@@ -47,6 +57,16 @@ function checkPython(): PythonCheck {
   return { error }
 }
 
+function checkGgplot2(executable: string): string {
+  const isR = basename(executable, extname(executable)).toLowerCase() === 'r'
+  const args = isR ? ['--slave', '--no-save', '--no-restore', '-e', ggplot2Probe] : ['-e', ggplot2Probe]
+  const result = spawnSync(executable, args, { encoding: 'utf8', timeout: probeTimeoutMs })
+  if (result.status !== 0) return 'Check failed'
+
+  const version = result.stdout.trim().split('\n').at(-1)
+  return version === 'Not installed' || (version && /^\d+(?:[.-]\d+)+$/.test(version)) ? version : 'Check failed'
+}
+
 export function doctor() {
   const title = 'Plot Viewer - Doctor'
   const python = checkPython()
@@ -65,6 +85,7 @@ export function doctor() {
     if (python.error) console.error(python.error)
   }
   row('R', r)
+  if (r) row('  ggplot2', checkGgplot2(r))
   row('Stata', stata)
   row('MATLAB', matlab)
   console.log('\nChecked from the current shell.')
