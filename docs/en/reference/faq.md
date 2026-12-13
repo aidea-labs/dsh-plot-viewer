@@ -62,7 +62,7 @@ The `config` in `cordis.patch.yml` is currently empty, and there is no public us
 
 ## Does the Viewer Support Dark Mode?
 
-The current viewer styles explicitly use a light color scheme and do not fully support the DSH dark theme. The documentation site's light/dark mode and the plugin UI are two independent features.
+Yes. The Plots panel follows the light or dark theme in DeepSeek Harness.
 
 ## How Do I Modify an Existing Plot?
 
