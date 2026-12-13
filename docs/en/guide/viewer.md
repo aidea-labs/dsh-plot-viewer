@@ -18,10 +18,10 @@ When a new plot arrives, the plugin tries to open the active session’s **Plots
 | Main preview | Displays the current image; scroll when the image extends beyond the visible area |
 | Toolbar | Zoom, fit to window, original size, and download |
 | Image information | Displays the original pixel width and height, and the PNG format |
-| Thumbnail strip | Appears on the right when there are multiple images, allowing you to switch between results |
+| Thumbnail strip | Appears on the right and lets you switch between plots or close one |
 | Empty/error states | Indicate that there are no plots or that the image cannot be previewed, respectively |
 
-The thumbnail strip is hidden when there is only one image. When the historical list is first loaded, the last image in the list is usually selected; when a new image arrives in real time, that image is selected.
+When the historical list is first loaded, the last image in the list is usually selected; when a new image arrives in real time, that image is selected.
 
 ## Zoom Images
 
@@ -51,6 +51,14 @@ Keyboard controls:
 
 Title metadata from Python images is used for thumbnail tooltips and accessibility labels, but the main preview area does not have a separate title bar. R, Stata, and MATLAB do not necessarily provide equivalent title metadata at present.
 
+## Delete a Plot and Undo
+
+Hover over a thumbnail in the right sidebar and click its `×`. You can also close the last remaining plot. The remaining plots are renumbered in order.
+
+The notice at the top of the panel shows the plot’s number at the time it was closed, along with its title when available. Click **Undo** within five seconds. You can also press <kbd>⌘</kbd>+<kbd>Z</kbd> on macOS or <kbd>Ctrl</kbd>+<kbd>Z</kbd> on Windows/Linux while keyboard focus is in the Plots panel.
+
+If you close several plots, only the most recently closed plot can be restored. Undoing that closure does not make earlier ones eligible again. If restoration fails, the panel shows “Could not restore the plot.” See [Image Storage and Privacy](storage.md) for when the file is removed from disk.
+
 ## Download Images
 
 Click the download icon in the toolbar to save the **currently selected image** as a PNG. The filename comes from the image ID, not the chart title:
@@ -75,7 +83,7 @@ If the main area displays "Preview unavailable," or a thumbnail changes to a mis
 
 The viewer does not yet support:
 
-- Deleting or clearing historical images;
+- Clearing all plot history at once;
 - Copying images to the clipboard;
 - Saving directly to a specified project directory;
 - Rotation, full screen, drag-to-pan, or mouse-wheel zoom;

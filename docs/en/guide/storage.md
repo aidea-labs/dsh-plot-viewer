@@ -16,12 +16,9 @@ Downloading a plot saves a copy through DSH or your browser. You can also save a
 
 ## Clear Old Plots
 
-1. Download any plots you want to keep.
-2. Close DSH.
-3. Open the plot directory for the session and delete the PNGs you no longer need.
-4. Reopen DSH and return to that session.
+Hover over a thumbnail in the Plots panel and click its `×`. The thumbnail disappears immediately, and you have five seconds to [undo](viewer.md). The session PNG is typically removed from disk about ten seconds after closing if it has not been restored. Downloaded copies and files saved separately by your plotting script are kept.
 
-The viewer has no delete button. If you delete a file while DSH is open, the viewer can continue showing its cached copy. The plugin also has no automatic expiration or disk quota.
+To clear several files by hand, first quit DSH, then delete the unwanted PNGs from the session directory. If you delete files while DSH is open, the panel can keep showing images it already loaded. Automatic expiration and disk quotas are not currently available.
 
 ## Privacy
 

@@ -38,7 +38,7 @@ Yes. Reopen the same session and the viewer loads the PNGs still on disk.
 
 ## How Do I Delete Old Plots?
 
-Close DSH and delete the PNGs in that session’s directory. See [Image Storage and Privacy](../guide/storage.md) for the location.
+Hover over a thumbnail in the Plots panel and click its `×`. You can click **Undo** within five seconds. See [Image Storage and Privacy](../guide/storage.md) for disk storage and manual cleanup.
 
 ## Does Each Session Have Its Own Plot History?
 

@@ -1,11 +1,14 @@
 # Roadmap
 
-The following items come from the public plans in the repository README. They describe direction, not implemented features or committed release dates.
+This page tracks completed and planned items from the repository README.
+
+## Completed
+
+- [x] [Delete individual plots and undo](../guide/viewer.md) in the viewer.
 
 ## Planned Improvements
 
 - [ ] **Optimize storage of images captured by the Viewer**: Improve automatic cleanup and disk space management.
-- [ ] **Delete historical images**: Provide the ability to delete historical results in the viewer.
 - [ ] **Support dynamic, interactive charts**: Explore interactive visualizations beyond static PNG.
 - [ ] **Support inserting images into context**: Enable agents to further read and use generated images.
 - [ ] **Add plotting/editing-related Skills**: Develop more stable plotting and modification workflows.
@@ -15,7 +18,7 @@ The following items come from the public plans in the repository README. They de
 
 The roadmap is not a support matrix. In particular:
 
-- Image deletion and native interactive charts cannot currently be treated as available capabilities;
+- Native interactive charts are still planned;
 - Planned "images in context" support does not mean agents can automatically see images in the viewer today;
 - New backends and interactive support may require changes to the host, client, and language bridge layers together.
 
