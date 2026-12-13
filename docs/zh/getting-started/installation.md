@@ -46,7 +46,7 @@
 npx dsh-plot-viewer doctor
 ```
 
-它查找 PATH 中首个可运行的 `python3`（必要时尝试 `python`），并报告该解释器路径及 Matplotlib 包元数据。它不检查 DSH 实际使用的解释器，也不检查 R、Stata、MATLAB、DSH 版本或真实绘图是否成功。因此，`doctor` 只是初步检查；完整链路仍以一次真实绘图为准。
+它会列出当前终端找到的 Python、R、Stata 和 MATLAB，以及部分绘图库的安装版本。各项结果的含义见 [CLI 参考](../reference/cli.md)。
 
 查看版本和帮助：
 

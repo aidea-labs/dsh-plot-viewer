@@ -48,7 +48,7 @@ import sys
 print(sys.executable)
 ```
 
-Then install the dependency for that interpreter rather than only into another system Python. You can also run `npx dsh-plot-viewer doctor` for preliminary information, but it checks only the first working Python on PATH.
+Compare the DSH interpreter path with the `Python` row from `npx dsh-plot-viewer doctor`, then install missing packages into the environment DSH actually uses.
 
 ### The Code Failed or Was Interrupted by the Tool Sandbox
 
@@ -60,6 +60,9 @@ The plugin sets `MPLCONFIGDIR` to the `dsh-matplotlib` temporary directory. If p
 
 ## R Images Do Not Appear
 
+If `doctor` reports ggplot2 as `Not installed`, run `R.home()` and `.libPaths()` in the R environment used by the DSH session to identify its installation and library paths. Run `packageVersion("ggplot2")` there to confirm whether that environment can find ggplot2.
+
+
 - Explicitly call `print(p)` on ggplot2, lattice, patchwork, and cowplot objects.
 - Make sure the code runs as top-level statements; current capture depends on R task callbacks and graphics hooks.
 - Check whether the original `.Rprofile` throws an error. The plugin attempts to preserve and load the original user profile, so problems in the existing startup script can also affect the session.
@@ -67,12 +70,18 @@ The plugin sets `MPLCONFIGDIR` to the `dsh-matplotlib` temporary directory. If p
 
 ## Stata Images Do Not Appear
 
+Check the `Stata` row in `doctor` to see which executable your current shell can find.
+
+
 - Confirm that the command opens a Graph window and that Stata graphics are enabled.
 - Test first with `sysuse auto, clear` and `scatter price mpg`.
 - The current adapter primarily targets macOS/Linux and relies on Stata's internal `_gs_addgrname` hook; compatibility may differ between Stata versions.
 - We recommend checking whether the Stata-MCP CLI workflow runs correctly, but `doctor` does not check Stata-MCP itself.
 
 ## MATLAB Images Do Not Appear
+
+Check the `MATLAB` row in `doctor` to see which executable your current shell can find.
+
 
 - Use `matlab -batch` on macOS/Linux, not an interactive session or `-r`.
 - Make sure the Figure remains open and contains graphical content when the batch finishes.
@@ -131,7 +140,7 @@ Do not disable security checks or expose the endpoints directly to the public in
 - Python/R/Stata/MATLAB versions and actual interpreter paths;
 - Plotting library and optional renderer versions;
 - Minimal reproduction code and the complete error text;
-- `npx dsh-plot-viewer doctor` output for Python issues;
+- `npx dsh-plot-viewer doctor` output for plotting environment issues;
 - Whether the image was written to the capture directory, distinguishing "not generated" from "generated but not displayed";
 - Whether you are using a remote environment, container, proxy, or special sandbox.
 
