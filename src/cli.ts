@@ -12,7 +12,7 @@ const program = new Command()
 program.action(() => program.outputHelp())
 
 program.command('doctor')
-  .description('Diagnose the current operating environment')
+  .description('Check plotting runtimes in the current shell')
   .action(doctor)
 
 program.parse()
