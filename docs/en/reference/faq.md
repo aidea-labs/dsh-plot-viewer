@@ -38,7 +38,7 @@ Yes. Reopen the same session and the viewer loads the PNGs still on disk.
 
 ## How Do I Delete Old Plots?
 
-Close DSH and delete the PNGs in that session’s directory. See [Image Storage and Privacy](../guide/storage.md) for the location.
+Hover over a thumbnail in the Plots panel and click its `×`. You can click **Undo** within five seconds. See [Image Storage and Privacy](../guide/storage.md) for disk storage and manual cleanup.
 
 ## Does Each Session Have Its Own Plot History?
 
@@ -62,7 +62,7 @@ The `config` in `cordis.patch.yml` is currently empty, and there is no public us
 
 ## Does the Viewer Support Dark Mode?
 
-The current viewer styles explicitly use a light color scheme and do not fully support the DSH dark theme. The documentation site's light/dark mode and the plugin UI are two independent features.
+Yes. The Plots panel follows the light or dark theme in DeepSeek Harness.
 
 ## How Do I Modify an Existing Plot?
 

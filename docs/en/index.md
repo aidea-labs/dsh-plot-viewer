@@ -40,7 +40,7 @@ The viewer displays static PNGs. You can export interactive charts such as Plotl
 ## Get Help
 
 - No image appears: See [Troubleshooting](reference/troubleshooting.md).
-- Check Python and Matplotlib on PATH: See [CLI and Environment Diagnostics](reference/cli.md).
+- Check your plotting environment: See [CLI and Environment Diagnostics](reference/cli.md).
 - Interested in contributing: Read the [Contributing Guide](development/contributing.md).
 - Found a problem: Visit [GitHub Issues](https://github.com/aidea-labs/dsh-plot-viewer/issues).
 

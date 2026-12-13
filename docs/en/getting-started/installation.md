@@ -36,7 +36,7 @@ No additional configuration file is required after installation. Start a new ses
 
 To try an unreleased version, build the checkout using the [Contributing Guide](../development/contributing.md), then enter the absolute path to the repository root in DSH’s **Add Plugin** dialog.
 
-## Optional: Check the Python Environment
+## Optional: Check Your Plotting Environment
 
 If you only want to verify that the plugin can display a plot, go directly to the [Quickstart](quickstart.md); there is no need to run a diagnostic command first.
 

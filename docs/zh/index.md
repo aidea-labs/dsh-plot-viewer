@@ -40,7 +40,7 @@
 ## 获取帮助
 
 - 图片没有出现：查看[故障排查](reference/troubleshooting.md)。
-- 想初步检查 PATH 中的 Python 与 Matplotlib：查看 [CLI 与环境诊断](reference/cli.md)。
+- 想检查当前终端的绘图环境：查看 [CLI 与环境诊断](reference/cli.md)。
 - 想参与开发：阅读[贡献指南](development/contributing.md)。
 - 发现了问题：前往 [GitHub Issues](https://github.com/aidea-labs/dsh-plot-viewer/issues)。
 

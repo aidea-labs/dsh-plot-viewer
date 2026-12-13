@@ -81,11 +81,13 @@ Stata 适配器调用原有图形命名逻辑后导出 Graph 窗口内容，导�
 | 接口 | 用途 |
 | --- | --- |
 | `/api/plot-viewer/<sessionID>/plots` | 从磁盘读取该会话的完整图片列表 |
-| `/api/plot-viewer/<sessionID>/events` | 通过 SSE 推送该会话的新图 |
+| `/api/plot-viewer/<sessionID>/events` | 通过 SSE 推送该会话的新增、移除和恢复事件 |
+| `DELETE /api/plot-viewer/<sessionID>/plots/<plotID>` | 关闭单张图 |
+| `POST /api/plot-viewer/<sessionID>/plots/<plotID>/restore?ticket=…` | 撤销关闭 |
 
 SSE 是浏览器接收服务端实时更新的一条连接。客户端等连接打开后再拉取历史。切走时保留连接和已加载的图片，10 分钟内切回可以继续使用；10 分钟未切回就关闭连接并释放前端缓存，再打开时从磁盘读取。只有当前会话收到新图才自动打开面板和选中新图。
 
-手动删除 PNG 不会同步删除已经加载到面板里的条目。历史列表目前一次性读取，没有分页。
+在面板中关闭图片时，宿主先把 PNG 移到会话目录下的 `.pending-deletion`，再通过 SSE 通知客户端移除缩略图。最近关闭的图片可在 5 秒内恢复到原位置，其余待删文件约 10 秒后清理。手动在磁盘上删 PNG 不会发送移除事件。历史列表目前一次性读取，没有分页。
 
 ## 6. 安全边界
 
