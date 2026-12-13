@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.4.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.3.0...v1.4.0) (2026-12-13)
+
+
+### Features
+
+* **doctor:** check R, Stata, and MATLAB runtimes ([495b590](https://github.com/aidea-labs/dsh-plot-viewer/commit/495b5901a1ff39edff12750473476800e1745e78))
+* **doctor:** report ggplot2 version ([d0dec49](https://github.com/aidea-labs/dsh-plot-viewer/commit/d0dec490b97625d857eaa400e8efa1c53b049390))
+* **doctor:** report seaborn and pandas versions ([1b913f4](https://github.com/aidea-labs/dsh-plot-viewer/commit/1b913f41d58906748e2409ee2f5ed885b746e31a))
+* **viewer:** add scoped undo keyboard shortcut ([95342ac](https://github.com/aidea-labs/dsh-plot-viewer/commit/95342accc3be1d7fbeabb277774cb1d0a6eb5e7e))
+* **viewer:** close plots and delete them after a grace period ([567ac15](https://github.com/aidea-labs/dsh-plot-viewer/commit/567ac15f7cb2ca018edf80523c49f0a55ef910b5))
+* **viewer:** undo the most recent plot closure ([8b977a9](https://github.com/aidea-labs/dsh-plot-viewer/commit/8b977a97777fc827c6ff7ffa3362de33ca95b61c))
+
+
+### Bug Fixes
+
+* **viewer:** support DSH 0.3 route authentication ([5048adf](https://github.com/aidea-labs/dsh-plot-viewer/commit/5048adf1d5b8e6c856e8e6503e8d134d5db7726a))
+
 ## [1.3.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.2.0...v1.3.0) (2026-12-12)
 
 
