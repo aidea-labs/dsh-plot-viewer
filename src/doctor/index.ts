@@ -1,27 +1,30 @@
 import { spawnSync } from 'node:child_process'
 import { findExecutable, findMatlab } from '../shared/executables.js'
 
+const pythonPackages = ['Matplotlib', 'seaborn', 'pandas']
+
 const pythonProbe = `
 import json
 import sys
 from importlib.metadata import PackageNotFoundError, version
 
-try:
-    matplotlib_version = version('matplotlib')
-except PackageNotFoundError:
-    matplotlib_version = 'Not installed'
+def package_version(name):
+    try:
+        return version(name)
+    except PackageNotFoundError:
+        return 'Not installed'
 
-print(json.dumps([sys.executable, matplotlib_version]))
+print(json.dumps([sys.executable, [package_version(name) for name in sys.argv[1:]]]))
 `
 
 type PythonCheck =
-  | { executable: string; matplotlib: string }
+  | { executable: string; versions: string[] }
   | { error?: string }
 
 function checkPython(): PythonCheck {
   let error: string | undefined
   for (const command of ['python3', 'python']) {
-    const result = spawnSync(command, ['-c', pythonProbe], { encoding: 'utf8', timeout: 5_000 })
+    const result = spawnSync(command, ['-c', pythonProbe, ...pythonPackages], { encoding: 'utf8', timeout: 5_000 })
     const code = (result.error as NodeJS.ErrnoException | undefined)?.code
     if (code === 'ENOENT' || code === 'EACCES') continue
 
@@ -31,8 +34,11 @@ function checkPython(): PythonCheck {
     }
 
     try {
-      const [executable, matplotlib] = JSON.parse(result.stdout.trim().split('\n').at(-1) ?? '')
-      if (typeof executable === 'string' && executable && typeof matplotlib === 'string') return { executable, matplotlib }
+      const [executable, versions] = JSON.parse(result.stdout.trim().split('\n').at(-1) ?? '')
+      if (typeof executable === 'string' && executable && Array.isArray(versions) &&
+          versions.length === pythonPackages.length && versions.every(version => typeof version === 'string')) {
+        return { executable, versions }
+      }
     } catch {
       // Some launchers may print output without actually running the probe.
     }
@@ -53,7 +59,7 @@ export function doctor() {
   console.log(`${title}\n${'='.repeat(title.length)}\n`)
   if ('executable' in python) {
     row('Python', python.executable)
-    row('  Matplotlib', python.matplotlib)
+    pythonPackages.forEach((name, index) => row('  ' + name, python.versions[index]))
   } else {
     row('Python', python.error ? 'Check failed' : 'Not found')
     if (python.error) console.error(python.error)
