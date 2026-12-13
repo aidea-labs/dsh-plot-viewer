@@ -48,7 +48,7 @@ import sys
 print(sys.executable)
 ```
 
-然后针对该解释器安装依赖，而不是只安装到另一个系统 Python。也可以运行 `npx dsh-plot-viewer doctor` 获取初步信息，但它只检查 PATH 中首个可运行 Python。
+先将 DSH 输出的路径与 `npx dsh-plot-viewer doctor` 的 `Python` 行对照，再把缺少的依赖装到 DSH 实际使用的环境。
 
 ### 代码运行失败或被工具沙箱中断
 
@@ -60,6 +60,9 @@ print(sys.executable)
 
 ## R 图片没有出现
 
+如果 `doctor` 显示 ggplot2 为 `Not installed`，请在 DSH 会话实际使用的 R 里运行 `R.home()` 和 `.libPaths()`，核对 R 安装位置和包搜索路径。可运行 `packageVersion("ggplot2")` 确认该环境能否找到 ggplot2。
+
+
 - 对 ggplot2、lattice、patchwork、cowplot 对象显式调用 `print(p)`。
 - 确认代码作为顶层语句运行；当前捕获依赖 R task callback 和图形 hook。
 - 检查原 `.Rprofile` 是否抛错。插件会尝试保留并加载原用户 profile，因此原有启动脚本问题也可能影响会话。
@@ -67,12 +70,18 @@ print(sys.executable)
 
 ## Stata 图片没有出现
 
+先看 `doctor` 的 `Stata` 行，确认当前终端能找到哪个可执行文件。
+
+
 - 确认命令会打开 Graph 窗口，且 Stata 图形功能处于开启状态。
 - 先用 `sysuse auto, clear` 和 `scatter price mpg` 测试。
 - 当前适配器主要面向 macOS/Linux，并依赖 Stata 内部 `_gs_addgrname` 钩子；不同 Stata 版本可能存在兼容性差异。
 - 推荐检查 Stata-MCP CLI 工作流是否正常运行，但 Stata-MCP 本身不由 `doctor` 检查。
 
 ## MATLAB 图片没有出现
+
+先看 `doctor` 的 `MATLAB` 行，确认当前终端能找到哪个可执行文件。
+
 
 - 使用 macOS/Linux 上的 `matlab -batch`，不要以交互式会话或 `-r` 方式代替。
 - 确保 Figure 到 batch 结束时仍打开且包含图形内容。
@@ -131,7 +140,7 @@ pyecharts 和 Folium 的 HTML 输出不会显示。若只需静态结果，可�
 - Python/R/Stata/MATLAB 版本与实际解释器路径；
 - 绘图库及可选渲染器版本；
 - 最小可复现代码和完整错误文本；
-- `npx dsh-plot-viewer doctor` 输出（Python 问题）；
+- `npx dsh-plot-viewer doctor` 的输出（绘图环境问题）；
 - 图片是否写入捕获目录，区分“没有生成”和“生成但未显示”；
 - 是否使用远程环境、容器、代理或特殊沙箱。
 

@@ -54,7 +54,7 @@ Viewer 当前只消费捕获目录顶层的小写 `.png` 文件。其他格式�
 
 ## `doctor` 成功是否表示所有功能正常？
 
-不是。它只查找首个可运行 Python 并报告 Matplotlib 版本，不检查 DSH、R、Stata、MATLAB、扩展绘图库、渲染器或网络链路。Matplotlib 显示 `Not installed` 时命令也可能正常退出，所以必须读输出。
+命令正常退出时，仍可能有缺少的包或未完成的检查。请按 [CLI 参考](cli.md) 逐行查看结果。要确认查看器能收到图，请在 DSH 会话里运行[快速开始](../getting-started/quickstart.md)中的绘图示例。
 
 ## 有用户配置项吗？
 

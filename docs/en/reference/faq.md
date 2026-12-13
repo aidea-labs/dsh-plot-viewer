@@ -54,7 +54,7 @@ The server requires a loopback binding, a request `Host` header matching the con
 
 ## Does a Successful `doctor` Result Mean Everything Works?
 
-No. It only finds the first working Python and reports the Matplotlib version. It does not check DSH, R, Stata, MATLAB, extension plotting libraries, renderers, or the network path. The command may also exit normally when Matplotlib displays `Not installed`, so you must read the output.
+The command can exit successfully even when a package is missing or a check fails. See the [CLI reference](cli.md) to read each result. To verify that the viewer can receive a plot, run a [Quickstart](../getting-started/quickstart.md) example in a DSH session.
 
 ## Are There User Configuration Options?
 

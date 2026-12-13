@@ -1,6 +1,6 @@
 # CLI and Environment Diagnostics
 
-The `dsh-plot-viewer` npm package includes a very small command-line tool. During normal use, DSH loads the plugin automatically; the CLI is primarily used to view the version and diagnose the Python environment. Running the current CLI through `npx` or a local installation requires Node.js 20 or newer.
+The `dsh-plot-viewer` npm package includes a very small command-line tool. During normal use, DSH loads the plugin automatically; the CLI is primarily used to view the version and check plotting environments. Running the current CLI through `npx` or a local installation requires Node.js 20 or newer.
 
 ## Command Overview
 
@@ -25,85 +25,45 @@ dsh-plot-viewer doctor
 | `dsh-plot-viewer` | Prints help |
 | `-h`, `--help` | Prints help |
 | `-v`, `--version` | Prints the plugin package version |
-| `doctor` | Checks the first working Python and Matplotlib |
+| `doctor` | Checks plotting environments in the current shell |
 | `doctor --help` | Prints doctor help |
 
 There are currently no `start`, `config`, `set`, `clean`, or `clear` subcommands, and no `--output`, `--port`, or `--format` options. The plotting service is managed by the DSH plugin system.
 
 ## What doctor Checks
 
-The diagnostic tool tries the following in order:
+`doctor` checks the plotting environment from your current shell. Here is an example.
 
 ```text
-python3 -c <built-in probe>
-python  -c <built-in probe>
+Plot Viewer - Doctor
+====================
+
+Python        /path/to/python3
+  Matplotlib  3.9.4
+  seaborn     Not installed
+  pandas      2.3.3
+R             /path/to/Rscript
+  ggplot2     4.0.4
+Stata         Not found
+MATLAB        Not found
+
+Checked from the current shell.
 ```
 
-It tries `python` only if `python3` does not exist or cannot be executed. It stops at the first interpreter that can run the probe and does not enumerate all virtual environments.
+| Runtime | What is checked |
+| --- | --- |
+| Python | Tries `python3`, then `python` if the probe fails. Reports the first successful interpreter’s path and installed versions of Matplotlib, seaborn, and pandas. |
+| R | Looks for `Rscript` first, then `R`. Reports the executable path and the ggplot2 version in that environment. |
+| Stata | Reports the executable path found on `PATH`. |
+| MATLAB | Reports the executable path. On macOS it also looks for standard MATLAB installations under `/Applications`. |
 
-Typical output looks like:
+## How to Read the Results
 
-```text
-Python: /path/to/python3
-Matplotlib: 3.x.x
-```
+- `Not found` means the command could not be located.
+- `Not installed` means a package is missing from the environment being checked. If Python or R is unavailable, its package version rows are omitted.
+- `Check failed` means a version check could not complete. Read the command output and check that the interpreter runs in your shell.
+- The command exits with status 1 only when none of the four runtime checks finds a usable Python interpreter or a matching R, Stata, or MATLAB executable. Read each row even when it exits successfully.
 
-If Matplotlib is missing, the version line displays:
+If DSH uses a different Python or R environment, confirm the actual path in the DSH session before installing missing packages there. See [Troubleshooting](troubleshooting.md) for the commands.
 
-```text
-Matplotlib: Not installed
-```
-
-The probe reads package-distribution metadata with `importlib.metadata.version("matplotlib")`; it does **not** import Matplotlib, load the plotting backend, or render a test figure. A broken or incompatible installation can therefore still produce a version number. Treat this output as package metadata, and verify real capture with the minimal Matplotlib example.
-
-## How to Interpret the Results
-
-### Python Was Found, but It Is Not the One Used by DSH
-
-`doctor` reports only the first working interpreter on PATH. It cannot prove that a DSH session uses the same Python, and it does not compare the `python3` and `python` environments.
-
-To resolve this, ask the agent in DSH to print the actual interpreter path:
-
-```python
-import sys
-print(sys.executable)
-```
-
-Then install the plotting dependencies into that environment.
-
-### Matplotlib: Not installed Is Displayed
-
-Install Matplotlib in the Python environment currently used by DSH. For example, with uv:
-
-```bash
-uv pip install --python /path/to/python matplotlib
-```
-
-Note that the current probe may still exit normally when Matplotlib is missing, so **a successful doctor result does not mean Matplotlib is installed**. You must read the text output.
-
-### doctor Fails
-
-If no working Python is found or the probe fails, the command exits with a nonzero status. Check the Python installation, PATH, execution permissions, and whether the interpreter can successfully run `python3 -c "print('ok')"`.
-
-### doctor Succeeds but the Viewer Still Has No Images
-
-doctor does not check the complete plugin path. Continue by checking:
-
-1. Was the plot generated by a DSH session?
-2. Does the code call `plt.show()`?
-3. Does the **Plots** panel exist on the right?
-4. Are PNGs generated in the session’s plot directory?
-5. Is DSH accessed through a non-loopback address or reverse proxy?
-
-## What doctor Does Not Check
-
-The current version does not check:
-
-- Whether DSH or the plugin is installed correctly or whether their versions are compatible;
-- R, Stata, or MATLAB;
-- Extension libraries such as seaborn, plotnine, and GeoPandas;
-- Kaleido, vl-convert, Selenium, Graphviz, or browser drivers;
-- Session directory permissions, the image watcher, or HTTP/SSE endpoints;
-- Chinese fonts or the off-screen graphics environment.
-
-It is therefore suitable as a first step in basic Python troubleshooting, not as a comprehensive environment check.
+`doctor` reads package versions for Python and R and locates the Stata and MATLAB executables. To verify plot capture and display, run a minimal [Quickstart](../getting-started/quickstart.md) example in a DSH session.

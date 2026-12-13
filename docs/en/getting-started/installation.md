@@ -46,7 +46,7 @@ With Node.js 20 or newer installed, you can invoke the package's `doctor` comman
 npx dsh-plot-viewer doctor
 ```
 
-It finds the first working `python3` on PATH (trying `python` if necessary) and reports that interpreter's path and Matplotlib package metadata. It does not check the interpreter actually used by DSH, R, Stata, MATLAB, the DSH version, or whether a real plot can render. Use it only as a preliminary check; a real plot remains the end-to-end verification.
+It lists the Python, R, Stata, and MATLAB executables found from your current shell, along with installed versions of selected plotting packages. See the [CLI reference](../reference/cli.md) for details.
 
 To view the version and help:
 
