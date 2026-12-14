@@ -4,12 +4,11 @@ import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 
 import {
   PLOT_API_PATH, PLOTS_RESOURCE, PLOT_EVENTS_RESOURCE, PLOT_EVENT,
-  PLOT_REMOVED_EVENT, PLOT_RESTORED_EVENT, PLOT_RESTORE_RESOURCE, LOGO_PATH
+  PLOT_REMOVED_EVENT, PLOT_RESTORED_EVENT, PLOT_RESTORE_RESOURCE
 } from '../shared/protocol.js'
 import { isPlotSessionId, sessionPlotDirectory } from './storage.js'
 import { createPlotDeletionQueue, isPlotId } from './deletion.js'
 import { listPlots, watchPlots } from './watcher.js'
-import { readLogoSvg } from './assets.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 export function setupServer(ctx: Context) {
@@ -51,8 +50,8 @@ export function setupServer(ctx: Context) {
     return false
   }
 
-  function handleError(res: ServerResponse, error: unknown, message = 'Cannot open plot storage') {
-    console.error(`[plot-viewer] ${message}`, error)
+  function handleError(res: ServerResponse, error: unknown) {
+    console.error('[plot-viewer] Cannot open plot storage', error)
     if (!res.headersSent) res.writeHead(500)
     res.end()
   }
@@ -71,35 +70,6 @@ export function setupServer(ctx: Context) {
       if (subscription.sessionId === sessionId && client.headersSent) client.write(event)
     }
   }
-
-  ctx.effect(() => {
-    // 站点 logo：随包发布的 docs/images/logo.svg 原样发给前端。
-    // 路径是精确匹配，所以不会落进下面按会话分派的接口里。
-    const route = {
-      kind: 'exact',
-      path: LOGO_PATH,
-      auth: 'required',
-      async handler(req, res, peer?: unknown) {
-        if (!authorize(req, res, peer)) return
-        if (req.method !== 'GET' && req.method !== 'HEAD') {
-          res.writeHead(405, { Allow: 'GET, HEAD' })
-          res.end('Method Not Allowed')
-          return
-        }
-        try {
-          const svg = await readLogoSvg()
-          res.writeHead(200, {
-            'Content-Type': 'image/svg+xml; charset=utf-8',
-            'Cache-Control': 'private, max-age=86400'
-          })
-          res.end(svg)
-        } catch (error) {
-          handleError(res, error, 'Cannot read the logo file')
-        }
-      }
-    } satisfies WebRoute & { auth: 'required' }
-    return ctx.webServer.register(route)
-  })
 
   ctx.effect(() => {
     const route = {

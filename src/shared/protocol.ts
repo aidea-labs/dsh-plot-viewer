@@ -7,8 +7,6 @@ export const PLOT_EVENT = 'plot'
 export const PLOT_REMOVED_EVENT = 'plot-removed'
 export const PLOT_RESTORED_EVENT = 'plot-restored'
 export const PLOT_RESTORE_RESOURCE = 'restore'
-/** 站点 logo（docs/images/logo.svg）的接口路径。 */
-export const LOGO_PATH = `${PLOT_API_PATH}/logo.svg`
 export const undoPlotWindowMs = 5_000
 
 export interface PlotDeletion {
