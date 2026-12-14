@@ -31,6 +31,8 @@ The current session’s right-hand plot viewer
 
 The host registers a shell wrapper and the plot endpoints. The browser registers the right-hand **Plots** tab and uses the session ID to request history and subscribe to new plots.
 
+The guide card and the Plots tab title reuse the site logo in `docs/images/logo.svg`. The client build embeds it in the browser bundle.
+
 As a result, the plugin has no separate `start` command and does not require users to configure an HTTP port.
 
 ## 2. Runtime Environment Injection

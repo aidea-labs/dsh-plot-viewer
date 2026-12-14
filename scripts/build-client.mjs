@@ -19,7 +19,7 @@ await build({
   format: 'cjs',
   target: 'es2022',
   jsx: 'automatic',
-  loader: { '.css': 'text' },
+  loader: { '.css': 'text', '.svg': 'dataurl' },
 
   external: [
     'react',

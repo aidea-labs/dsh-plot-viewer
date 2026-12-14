@@ -7,7 +7,7 @@
 // @File   : client/index.ts
 
 // 吐槽下，DSH 的这个 rc 有点烦，API 一点都不稳定
-import { createElement, useSyncExternalStore } from 'react'
+import { createElement, Fragment, useSyncExternalStore } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
@@ -19,6 +19,7 @@ import {
   PLOT_EVENT, PLOT_REMOVED_EVENT, PLOT_RESTORED_EVENT, type PlotDeletion, type PlotRestoration
 } from '../shared/protocol.js'
 import { PlotViewer } from './PlotViewer.js'
+import { LogoIcon } from './Logo.js'
 import plotViewerStyles from './PlotViewer.css'
 import { plotViewerMessages, plotViewerNamespace } from './i18n.js'
 import type { PlotViewerTranslate } from './i18n.js'
@@ -78,7 +79,8 @@ export function apply(ctx: Context) {
           id: 'plots',
           order: 100,
           title: () => t('tabTitle'),
-          description: () => t('guideDescription')
+          description: () => t('guideDescription'),
+          icon: LogoIcon
         }
       ]
     })
@@ -124,7 +126,12 @@ export function apply(ctx: Context) {
         name: 'sidebar.right.pane.tab.title',
         key: plotViewerId,
         locale: plotViewerNamespace
-      }, ({ t }: { t: PlotViewerTranslate }) => t('tabTitle'))
+      }, ({ t }: { t: PlotViewerTranslate }) => createElement(
+        Fragment,
+        null,
+        createElement(LogoIcon, { size: 16 }),
+        t('tabTitle')
+      ))
     )
   )
 
