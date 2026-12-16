@@ -126,11 +126,13 @@ If you manually overwrite a PNG, an already loaded entry can still show the old 
 
 The viewer loads the full plot list for the current session and keeps image data for display. A session with many high-resolution images can load slowly. Try one small plot to check whether images display at all.
 
-## HTTP 403 or Remote Access Failures
+## Plot Requests Return 401, 403, or 503
 
-The image API accepts only DSH loopback deployments, compares the request `Host` header with the configured DSH origin's host and port, and performs DSH credential checks. Non-loopback bindings, external domain names, or reverse proxies may trigger 403 responses.
+If the panel is empty or shows only older plots, check the developer console or DSH logs for the HTTP status of the plot request.
 
-Initial list-request and SSE failures currently appear only in the developer console, so the panel may look empty or continue to show stale history. Inspect the DSH logs and browser/developer console for the actual HTTP or connection error.
+- **401**: DSH rejected the connection credentials. Reopen the session using the address provided by DSH.
+- **403**: Try the local address provided by DSH on the machine running it. An external domain or reverse proxy can cause the request host or port to differ from the DSH configuration.
+- **503 (`Authentication unavailable`)**: The plugin could not verify the connection. If you use DSH 0.3, check that the plugin is at version 1.4.0 or later. If the error persists, record both versions.
 
 Do not disable security checks or expose the endpoints directly to the public internet for testing. Prefer accessing DSH locally through the address it provides.
 

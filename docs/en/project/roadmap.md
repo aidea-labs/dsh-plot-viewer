@@ -4,6 +4,7 @@ This page tracks completed and planned items from the repository README.
 
 ## Completed
 
+- [x] [Save plots separately for each session](../guide/storage.md).
 - [x] [Delete individual plots and undo](../guide/viewer.md) in the viewer.
 
 ## Planned Improvements
