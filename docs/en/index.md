@@ -18,7 +18,7 @@ For detailed steps, see [Installation](getting-started/installation.md) and [Qui
 - **Browse results in one place**: Switch among captured images using thumbnails, with new plots displayed automatically.
 - **Inspect details**: Zoom out, zoom in, fit to window, view at original size, and scroll.
 - **Save images**: Download the current image as a PNG for reports, papers, or further processing.
-- **Fit the DSH interface**: Viewer text follows the DSH language setting.
+- **Fit the DSH interface**: The viewer follows DSH’s language and light or dark theme settings.
 
 ## Supported Languages
 
@@ -33,7 +33,7 @@ For the complete library list, additional dependencies, and limitations, see [Su
 
 ## Plot History and Formats
 
-Plots are stored locally by session. Reopen a session after restarting DSH to see the images still on disk. See [Image Storage and Privacy](guide/storage.md) for the location and cleanup steps.
+Plots are stored locally by session. Reopen a session after restarting DSH to see the images still on disk. Click `×` on a thumbnail to [delete a plot](guide/viewer.md). You have 5 seconds to undo. See [Image Storage and Privacy](guide/storage.md) for the location and cleanup steps.
 
 The viewer displays static PNGs. You can export interactive charts such as Plotly to PNG for viewing. Hover and filtering remain available in the original chart.
 

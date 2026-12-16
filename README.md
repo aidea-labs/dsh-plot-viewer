@@ -1,4 +1,8 @@
 # DSH Plot Viewer
+
+[![Documentation](https://img.shields.io/badge/docs-dsh_plot_viewer-blue)](https://aidea-labs.github.io/dsh-plot-viewer/)
+[![npm version](https://img.shields.io/npm/v/dsh-plot-viewer)](https://www.npmjs.com/package/dsh-plot-viewer)
+
 A plot viewer plugin for DeepSeek Harness. 
 
 ![DSH Plot Viewer displaying plots beside the conversation](docs/images/261204-example-of-usage.png)
@@ -9,6 +13,8 @@ A plot viewer plugin for DeepSeek Harness.
 3. In any chat session, ask the agent to make a figure with `matplotlib` in Python or `ggplot2` in R.
 
 ![Figure Guidance to installing DSH Plot Viewer](docs/images/261204-install-guidance.png)
+
+Run `npx dsh-plot-viewer doctor` to check plotting tools in your current shell.
 
 ## Supported Command
 
