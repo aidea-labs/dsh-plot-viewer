@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.4.0...v1.5.0) (2026-12-16)
+
+
+### Features
+
+* **client:** show the Plot Viewer logo on sidebar cards and tabs ([#33](https://github.com/aidea-labs/dsh-plot-viewer/issues/33)) ([4addd84](https://github.com/aidea-labs/dsh-plot-viewer/commit/4addd84ae4ff6edfcb48a0176399523e2a4c77d5))
+
 ## [1.4.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.3.0...v1.4.0) (2026-12-13)
 
 
