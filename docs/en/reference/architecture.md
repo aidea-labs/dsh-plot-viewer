@@ -87,7 +87,7 @@ Each session has its own directory under `~/.dsh/plot-viewer/<sessionID>/`, or u
 | `DELETE /api/plot-viewer/<sessionID>/plots/<plotID>` | Closes an individual plot |
 | `POST /api/plot-viewer/<sessionID>/plots/<plotID>/restore?ticket=…` | Restores a closed plot |
 
-SSE is the browser’s live connection for receiving updates from the server. The client loads history after the stream opens. When you switch away, the viewer keeps the connection and loaded plots for 10 minutes. After that it disconnects and drops the browser cache, then reloads from disk when you reopen the session. Only a new plot in the active session opens the viewer and becomes selected automatically.
+SSE is the browser’s live connection for receiving updates from the server. The client loads history after the stream opens. When you switch away, the viewer keeps the connection and loaded plots for 10 minutes. After that it disconnects and releases the cached images, retaining known plot IDs, pending plot IDs, and the selected ID until the client reloads. The next history load detects plots generated during the gap. The viewer only opens automatically for the session on screen, immediately for a new plot or upon returning to a session with pending plots. Initial history alone never opens the viewer.
 
 When a plot is closed in the panel, the host moves its PNG into `.pending-deletion` under the session directory and broadcasts its removal over SSE. The most recently closed plot can be moved back within five seconds. Pending files are normally removed after about ten seconds. Manually deleting a PNG does not send a removal event. History is currently loaded in one request, without pagination.
 

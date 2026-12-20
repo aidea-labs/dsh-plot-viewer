@@ -6,7 +6,7 @@ The plot viewer is located in the DSH right sidebar. Its label is **Plots** in t
 
 Select the **Plots** tab on the right side of a DSH session. Before any images have been captured, the panel displays "No plots available." This usually means there are no results yet, not necessarily that the plotting code failed.
 
-When a new plot arrives, the plugin tries to open the active session’s **Plots** tab and select it. You can also open the panel manually to see plots saved in that session.
+When a new plot is generated in the current session, the plugin opens its **Plots** tab and selects the image. Plots generated in a background session are saved without changing the session you are using. When you return to that session, the panel opens and selects the newest plot that has yet to be automatically displayed. If you close the panel and return again without any new plots, the viewer respects your panel layout. You can also open the panel manually to see saved plots. Existing history on your first visit to a session is available without automatically opening the panel.
 
 !!! warning "An empty or stale panel is not conclusive"
     Initial list-request and SSE connection failures are currently written to the developer console rather than presented as a dedicated visible error. An empty panel or old history can therefore also indicate an authorization or network problem. If you expected a new plot, inspect the DSH logs and browser/developer-console messages instead of relying only on the empty-state text.
@@ -21,7 +21,7 @@ When a new plot arrives, the plugin tries to open the active session’s **Plots
 | Thumbnail strip | Appears on the right and lets you switch between plots or close one |
 | Empty/error states | Indicate that there are no plots or that the image cannot be previewed, respectively |
 
-When the historical list is first loaded, the last image in the list is usually selected; when a new image arrives in real time, that image is selected.
+When the historical list is first loaded, the last image in the list is usually selected. When new plots are automatically displayed, the newest one is selected.
 
 ## Zoom Images
 
