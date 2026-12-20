@@ -9,9 +9,19 @@
 import type { Plot } from '../shared/plot.js'
 import type { PlotRestoration } from '../shared/protocol.js'
 
-export function createPlotStore() {
+// Keep only IDs and selection when an idle session releases its image cache.
+export function createPlotTracking() {
+  return {
+    known: new Set<string>(),
+    pending: new Set<string>(),
+    initialized: false,
+    selectedId: undefined as string | undefined
+  }
+}
+
+export function createPlotStore(tracking = createPlotTracking()) {
   let plots: Plot[] = []
-  let selectedId: string | undefined
+  const initialHistoryIds = new Set<string>()
   const changes = new Map<string, { sequence: number; closed: boolean; index: number }>()
 
   const listeners = new Set<() => void>()
@@ -25,7 +35,14 @@ export function createPlotStore() {
   return {
     getSnapshot: () => plots,
 
-    getSelectedId: () => selectedId,
+    getSelectedId: () => tracking.selectedId,
+
+    getPendingPlots: () => plots.filter(plot => tracking.pending.has(plot.id))
+      .sort((a, b) => a.id.localeCompare(b.id)),
+
+    markPresented(ids: string[]) {
+      for (const id of ids) tracking.pending.delete(id)
+    },
 
     subscribe(listener: () => void) {
       listeners.add(listener)
@@ -35,6 +52,7 @@ export function createPlotStore() {
     },
 
     beginHistoryLoad() {
+      if (tracking.initialized) initialHistoryIds.clear()
       const previousPlots = new Set(plots)
       const previousChanges = new Map(changes)
       return (history: Plot[]) => {
@@ -50,20 +68,36 @@ export function createPlotStore() {
           if (changes.get(id)?.closed) changes.delete(id)
         }
         plots = [...byId.values()].sort((a, b) => a.id.localeCompare(b.id))
-        if (selectedId === undefined || !byId.has(selectedId)) selectedId = plots.at(-1)?.id
+        for (const plot of plots) {
+          if (tracking.known.has(plot.id)) continue
+          tracking.known.add(plot.id)
+          if (tracking.initialized) tracking.pending.add(plot.id)
+          else initialHistoryIds.add(plot.id)
+        }
+        tracking.initialized = true
+        for (const id of tracking.pending) {
+          if (!byId.has(id)) tracking.pending.delete(id)
+        }
+        if (tracking.selectedId === undefined || !byId.has(tracking.selectedId)) {
+          tracking.selectedId = plots.at(-1)?.id
+        }
         notify()
       }
     },
 
-    add(plot: Plot, select: boolean) {
-      if (changes.get(plot.id)?.closed || plots.some(p => p.id === plot.id)) return false
+    add(plot: Plot) {
+      if (changes.get(plot.id)?.closed) return false
 
-      plots = [...plots, plot]
+      // A live event may arrive just after its image was loaded in the initial history.
+      const newPlot = initialHistoryIds.delete(plot.id) || !tracking.known.has(plot.id)
+      tracking.known.add(plot.id)
+      if (newPlot) tracking.pending.add(plot.id)
 
-      if (select) selectedId = plot.id
-
-      notify()
-      return true
+      if (!plots.some(item => item.id === plot.id)) {
+        plots = [...plots, plot].sort((a, b) => a.id.localeCompare(b.id))
+        notify()
+      }
+      return newPlot
     },
 
     close(id: string, sequence = 0) {
@@ -72,10 +106,13 @@ export function createPlotStore() {
 
       const index = plots.findIndex(plot => plot.id === id)
       changes.set(id, { sequence, closed: true, index })
+      tracking.known.add(id)
+      tracking.pending.delete(id)
+      initialHistoryIds.delete(id)
       if (index < 0) return
 
       plots = plots.filter(plot => plot.id !== id)
-      if (selectedId === id) selectedId = (plots[index] ?? plots[index - 1])?.id
+      if (tracking.selectedId === id) tracking.selectedId = (plots[index] ?? plots[index - 1])?.id
       notify()
     },
 
@@ -84,6 +121,9 @@ export function createPlotStore() {
       if (previous && (previous.sequence > sequence || (previous.sequence === sequence && !previous.closed))) return
 
       changes.set(plot.id, { sequence, closed: false, index: -1 })
+      tracking.known.add(plot.id)
+      tracking.pending.delete(plot.id)
+      initialHistoryIds.delete(plot.id)
       if (plots.some(item => item.id === plot.id)) return
 
       if (previous && previous.index >= 0) {
@@ -91,12 +131,12 @@ export function createPlotStore() {
       } else {
         plots = [...plots, plot].sort((a, b) => a.id.localeCompare(b.id))
       }
-      selectedId ??= plot.id
+      tracking.selectedId ??= plot.id
       notify()
     },
 
     select(id: string) {
-      selectedId = id
+      tracking.selectedId = id
       notify()
     }
   }
