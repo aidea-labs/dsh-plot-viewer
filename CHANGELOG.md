@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.5.0...v1.6.0) (2026-12-20)
+
+
+### Features
+
+* **client:** show new plots when returning to a session ([94026ba](https://github.com/aidea-labs/dsh-plot-viewer/commit/94026ba4de63ebea397a2c1b4876f151452948d9))
+
 ## [1.5.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.4.0...v1.5.0) (2026-12-16)
 
 
