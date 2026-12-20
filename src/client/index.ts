@@ -13,10 +13,8 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 
-import type { Plot } from '../shared/plot.js'
 import {
-  plotPath, plotSessionPath, restorePlotPath, PLOTS_RESOURCE, PLOT_EVENTS_RESOURCE,
-  PLOT_EVENT, PLOT_REMOVED_EVENT, PLOT_RESTORED_EVENT, type PlotDeletion, type PlotRestoration
+  plotPath, restorePlotPath, type PlotDeletion, type PlotRestoration
 } from '../shared/protocol.js'
 import { PlotViewer } from './PlotViewer.js'
 import { LogoIcon } from './Logo.js'
@@ -24,16 +22,10 @@ import plotViewerStyles from './PlotViewer.css'
 import { plotViewerMessages, plotViewerNamespace } from './i18n.js'
 import type { PlotViewerTranslate } from './i18n.js'
 import { createPlotStore, type PlotStore } from './store.js'
+import { followPlotSessions, type SessionPlots } from './sessions.js'
 
 const plotViewerId = 'dsh-plot-viewer'
-const idleTimeoutMs = 10 * 60 * 1000  // 10 分钟
 const emptyStore = createPlotStore()
-
-type SessionPlots = {
-  store: PlotStore
-  disconnect: () => void
-  idleTimer?: ReturnType<typeof setTimeout>
-}
 
 export const name = 'plot-viewer-client'
 export const description = plotViewerMessages.en.guideDescription
@@ -135,107 +127,5 @@ export function apply(ctx: Context) {
     )
   )
 
-  ctx.effect(() => {
-    const mounted = ctx.sidebarRight.mounted
-    let activeSessionId: ReturnType<typeof mounted.getSnapshot>
-
-    function connect(sessionId: NonNullable<typeof activeSessionId>): SessionPlots {
-      const store = createPlotStore()
-      const events = new EventSource(plotSessionPath(sessionId, PLOT_EVENTS_RESOURCE))
-      let historyRequest: AbortController | undefined
-      let disconnected = false
-
-      events.onopen = async () => {
-        if (disconnected) return
-        historyRequest?.abort()
-        const controller = new AbortController()
-        historyRequest = controller
-        const loadHistory = store.beginHistoryLoad()
-
-        try {
-          const response = await fetch(plotSessionPath(sessionId, PLOTS_RESOURCE), { signal: controller.signal })
-          if (!response.ok) throw new Error(`HTTP ${response.status}`)
-
-          const plots: Plot[] = await response.json()
-          if (!controller.signal.aborted) loadHistory(plots)
-        } catch (error) {
-          if (!controller.signal.aborted) console.error('[plot-viewer]', error)
-        }
-      }
-
-      events.addEventListener(PLOT_EVENT, event => {
-        if (disconnected) return
-
-        const active = mounted.getSnapshot() === sessionId
-        const plot: Plot = JSON.parse(event.data)
-        const added = store.add(plot, active)
-        if (!active || !added) return
-
-        try {
-          ctx.sidebarRight.openTabIn(sessionId, 'plots')
-        } catch (error) {
-          console.error('[plot-viewer] Cannot open panel', error)
-        }
-      })
-
-      events.addEventListener(PLOT_REMOVED_EVENT, event => {
-        if (disconnected) return
-        const deletion: PlotDeletion = JSON.parse(event.data)
-        store.close(deletion.plotId, deletion.sequence)
-      })
-
-      events.addEventListener(PLOT_RESTORED_EVENT, event => {
-        if (!disconnected) store.restore(JSON.parse(event.data))
-      })
-
-      return {
-        store,
-        disconnect() {
-          disconnected = true
-          historyRequest?.abort()
-          events.close()
-        }
-      }
-    }
-
-    function followSession() {
-      const nextSessionId = mounted.getSnapshot()
-      if (nextSessionId === activeSessionId) return
-
-      const previousSessionId = activeSessionId
-      const previous = previousSessionId && sessions.get(previousSessionId)
-      if (previous) {
-        previous.idleTimer = setTimeout(() => {
-          if (mounted.getSnapshot() === previousSessionId) return
-          previous.disconnect()
-          sessions.delete(previousSessionId)
-          notifyStoreChange()
-        }, idleTimeoutMs)
-      }
-
-      activeSessionId = nextSessionId
-      if (!nextSessionId) return
-
-      const next = sessions.get(nextSessionId)
-      if (next) {
-        clearTimeout(next.idleTimer)
-        next.idleTimer = undefined
-      } else {
-        sessions.set(nextSessionId, connect(nextSessionId))
-        notifyStoreChange()
-      }
-    }
-
-    const unsubscribe = mounted.subscribe(followSession)
-    followSession()
-
-    return () => {
-      unsubscribe()
-      for (const session of sessions.values()) {
-        clearTimeout(session.idleTimer)
-        session.disconnect()
-      }
-      sessions.clear()
-    }
-  })
+  ctx.effect(() => followPlotSessions(ctx.sidebarRight, sessions, notifyStoreChange))
 }
