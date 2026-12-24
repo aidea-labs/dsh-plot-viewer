@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.6.0...v1.7.0) (2026-12-24)
+
+
+### Features
+
+* **host:** require DSH 0.3 plot route authentication ([750470d](https://github.com/aidea-labs/dsh-plot-viewer/commit/750470d5e5f0bea56ce32ad5ef2e3d608ee3f1c6))
+
 ## [1.6.0](https://github.com/aidea-labs/dsh-plot-viewer/compare/v1.5.0...v1.6.0) (2026-12-20)
 
 
