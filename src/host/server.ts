@@ -1,5 +1,4 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-client-connection'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 
 import {
@@ -9,46 +8,11 @@ import {
 import { isPlotSessionId, sessionPlotDirectory } from './storage.js'
 import { createPlotDeletionQueue, isPlotId } from './deletion.js'
 import { listPlots, watchPlots } from './watcher.js'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { ServerResponse } from 'node:http'
 
 export function setupServer(ctx: Context) {
   const clients = new Map<ServerResponse, { sessionId: string; closeWatcher: () => void }>()
   const deletions = createPlotDeletionQueue()
-
-  function authorize(req: IncomingMessage, res: ServerResponse, peer: unknown): boolean {
-    // 127.0.0.1 和 ::1 都指向运行 DSH 的这台电脑。
-    // TODO: 反向代理保留外部域名时，取图可能返回 403，等到时候出现了再说吧
-    const isLocalServer = ['127.0.0.1', '::1'].includes(ctx.webServer.host)
-
-    // 请求里写的主机和端口也要和 DSH 服务的地址一致。
-    if (!isLocalServer || req.headers.host !== new URL(ctx.webServer.getOrigin()).host) {
-      res.writeHead(403)
-      res.end('Forbidden')
-      return false
-    }
-
-    // DSH 0.3 admits the request before the route handler and supplies the authenticated peer.
-    if (peer != null) return true
-
-    // DSH 0.2 leaves credential checks to the route handler.
-    const connection = ctx.connection
-    if (!('requestRejection' in connection) || typeof connection.requestRejection !== 'function') {
-      res.writeHead(503)
-      res.end('Authentication unavailable')
-      return false
-    }
-
-    const rejectionStatus = connection.requestRejection(req)
-    // 返回 undefined 表示 DSH 已经放行，取图接口可以继续发送图片。
-    if (rejectionStatus === undefined) {
-      return true
-    }
-
-    // 如果 DSH 拒绝了请求，就回复对应的状态码，再返回 false 停止取图。
-    res.writeHead(rejectionStatus)
-    res.end(rejectionStatus === 401 ? 'Unauthorized' : 'Forbidden')
-    return false
-  }
 
   function handleError(res: ServerResponse, error: unknown) {
     console.error('[plot-viewer] Cannot open plot storage', error)
@@ -75,10 +39,21 @@ export function setupServer(ctx: Context) {
     const route = {
       kind: 'prefix',
       path: PLOT_API_PATH,
-      // Older WebServer versions ignore this field and do not pass a peer.
       auth: 'required',
-      async handler(req, res, peer?: unknown) {
-        if (!authorize(req, res, peer)) return
+      async handler(req, res, peer) {
+        const isLocalServer = ['127.0.0.1', '::1'].includes(ctx.webServer.host)
+        if (!isLocalServer || req.headers.host !== new URL(ctx.webServer.getOrigin()).host) {
+          res.writeHead(403)
+          res.end('Forbidden')
+          return
+        }
+
+        // DSH supplies a peer after authenticating the request.
+        if (peer == null) {
+          res.writeHead(503)
+          res.end('Authentication unavailable')
+          return
+        }
 
         const url = new URL(req.url ?? '/', 'http://localhost')
         const [sessionId, resource, encodedPlotId, action, ...rest] = url.pathname.slice(PLOT_API_PATH.length + 1).split('/')
@@ -162,7 +137,7 @@ export function setupServer(ctx: Context) {
           handleError(res, error)
         }
       }
-    } satisfies WebRoute & { auth: 'required' }
+    } satisfies WebRoute
     return ctx.webServer.register(route)
   })
 
